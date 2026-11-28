@@ -1,8 +1,8 @@
-# Cognium SAST — first-party TypeScript only.
+# cognium static analysis (SAST) — first-party TypeScript only.
 # Job `name:` is the GitHub check context. Keep it stable (`cognium-dev SAST`)
 # if this becomes a required check on main (see CONTRIBUTING.md).
 #
-# GitHub-hosted: the official action installs cognium-dev on ubuntu-latest.
+# GitHub-hosted: installs the one CLI, cognium 5, from npm on ubuntu-latest.
 
 name: cognium-dev
 
@@ -33,14 +33,24 @@ jobs:
       # Checkout only — no pnpm install — so node_modules is not present.
       # cognium.config.json further excludes node_modules / dist / coverage
       # and includes only apps/local/src + packages/*/src (+ admin UI src).
-      - name: Run cognium-dev scan
-        uses: cogniumhq/cognium-dev/packages/cli@cognium-dev-v4.20.0
+      - uses: actions/setup-node@v6
         with:
-          path: .
-          format: sarif
-          output: cognium-results.sarif
-          severity: high
-          category: security
-          exclude-tests: true
-          upload-sarif: true
-          version: "4.20.0"
+          node-version: 22
+
+      # The one CLI (cognium 5). Merge this only after cognium 5.0.0 is on npm.
+      - name: Install cognium
+        run: npm install -g cognium@^5
+
+      - name: Run cognium scan
+        # Exits 1 on security findings at high or above, which fails the job
+        # as before; the SARIF is still uploaded by the next step.
+        run: |
+          cognium scan . --format sarif --output cognium-results.sarif \
+            --severity high --category security --exclude-tests --quiet
+
+      - name: Upload SARIF
+        if: always() && hashFiles('cognium-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: cognium-results.sarif
+          category: cognium
