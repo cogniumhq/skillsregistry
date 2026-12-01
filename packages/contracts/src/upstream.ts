@@ -345,8 +345,11 @@ export const SkillRevocationSyncResponseSchema = z.object({
   until: z.string().datetime(),
   count: z.number().int().nonnegative(),
   events: z.array(SkillRevocationEventSchema),
-  /** Cursor for pagination. When present, re-request with `since=<next_cursor>`. */
-  next_cursor: z.string().datetime().optional(),
+  /**
+   * Cursor for pagination. Opaque on the wire (`base64(JSON({at,id}))` from the
+   * mothership); pass through to the next `since=` unchanged.
+   */
+  next_cursor: z.string().optional(),
 });
 export type SkillRevocationSyncResponse = z.infer<
   typeof SkillRevocationSyncResponseSchema

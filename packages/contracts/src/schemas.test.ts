@@ -1200,6 +1200,29 @@ describe('SkillRevocationSyncResponseSchema', () => {
     };
     expect(SkillRevocationSyncResponseSchema.parse(v)).toEqual(v);
   });
+
+  it('accepts opaque base64 composite next_cursor from the mothership', () => {
+    const opaque = Buffer.from(
+      JSON.stringify({ at: '2026-07-15T01:00:00.123456Z', id: 'evt_a' }),
+    ).toString('base64');
+    const v = {
+      since: '2026-07-15T00:00:00Z',
+      until: '2026-07-15T06:00:00Z',
+      count: 1,
+      events: [
+        {
+          event_id: 'evt_a',
+          event_type: 'skill.revoked' as const,
+          emitted_at: '2026-07-15T01:00:00.000000Z',
+          skill_id: 'sk_1',
+          slug: 'bad',
+          reason: 'security' as const,
+        },
+      ],
+      next_cursor: opaque,
+    };
+    expect(SkillRevocationSyncResponseSchema.parse(v)).toEqual(v);
+  });
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
