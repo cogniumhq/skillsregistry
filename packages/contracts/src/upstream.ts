@@ -271,10 +271,10 @@ export const TrustScoreSyncResponseSchema = z.object({
   count: z.number().int().nonnegative(),
   deltas: z.array(TrustScoreDeltaSchema),
   /**
-   * Cursor for pagination. When present, the client should re-request with
-   * `since=<next_cursor>` to continue.
+   * Cursor for pagination. Opaque on the wire (`base64(JSON({at,id}))` from the
+   * mothership); pass through to the next `since=` unchanged.
    */
-  next_cursor: z.string().datetime().optional(),
+  next_cursor: z.string().optional(),
 });
 // ──────────────────────────────────────────────────────────────────────────────
 // Skill revocation — per cortex.md §12

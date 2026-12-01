@@ -1079,6 +1079,27 @@ describe('TrustScoreDelta + Sync', () => {
     };
     expect(TrustScoreSyncResponseSchema.parse(v)).toEqual(v);
   });
+
+  it('TrustScoreSyncResponse accepts opaque base64 composite next_cursor', () => {
+    const opaque = Buffer.from(
+      JSON.stringify({ at: '2026-01-01T12:00:00.000Z', id: 'sk_1' }),
+    ).toString('base64');
+    const v = {
+      since: '2026-01-01T00:00:00Z',
+      until: '2026-01-02T00:00:00Z',
+      count: 1,
+      deltas: [
+        {
+          skill_id: 'sk_1',
+          trust_score: 0.5,
+          trust_tier: 'B' as const,
+          scored_at: '2026-01-01T12:00:00Z',
+        },
+      ],
+      next_cursor: opaque,
+    };
+    expect(TrustScoreSyncResponseSchema.parse(v)).toEqual(v);
+  });
 });
 
 describe('SkillRevocationReasonSchema (cortex.md §12)', () => {

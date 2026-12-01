@@ -237,6 +237,59 @@ describe('UpstreamClient', () => {
         'https://api.skillsregistry.net/v1/sync/revocations?since=2026-07-15T00%3A00%3A00.000Z',
       );
     });
+
+    it('syncRevocations follows opaque next_cursor on a second page', async () => {
+      const opaque = Buffer.from(
+        JSON.stringify({ at: '2026-07-15T01:00:00.123456Z', id: 'evt_a' }),
+      ).toString('base64');
+      const { impl, calls } = fakeFetch([
+        {
+          status: 200,
+          body: {
+            since: '2026-07-15T00:00:00.000Z',
+            until: '2026-07-15T06:00:00.000Z',
+            count: 1,
+            events: [
+              {
+                event_id: 'evt_a',
+                event_type: 'skill.revoked',
+                emitted_at: '2026-07-15T01:00:00.000000Z',
+                skill_id: 'sk_1',
+                slug: 'bad',
+                reason: 'security',
+              },
+            ],
+            next_cursor: opaque,
+          },
+        },
+        {
+          status: 200,
+          body: {
+            since: '2026-07-15T01:00:00.123456Z',
+            until: '2026-07-15T12:00:00.000Z',
+            count: 1,
+            events: [
+              {
+                event_id: 'evt_b',
+                event_type: 'skill.revoked',
+                emitted_at: '2026-07-15T02:00:00.000000Z',
+                skill_id: 'sk_2',
+                slug: 'worse',
+                reason: 'policy',
+              },
+            ],
+          },
+        },
+      ]);
+      const client = new UpstreamClient({ config: CONFIG, fetchImpl: impl });
+      const page1 = await client.syncRevocations('2026-07-15T00:00:00.000Z');
+      expect(page1.next_cursor).toBe(opaque);
+      const page2 = await client.syncRevocations(page1.next_cursor!);
+      expect(page2.events[0]!.event_id).toBe('evt_b');
+      expect(calls[1]!.url).toBe(
+        `https://api.skillsregistry.net/v1/sync/revocations?since=${encodeURIComponent(opaque)}`,
+      );
+    });
   });
 
   describe('error decoding', () => {
