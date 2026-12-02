@@ -31,6 +31,7 @@ import {
   BudgetResponseSchema,
   PublishRequestSchema,
   PublishResponseSchema,
+  SkillRevocationSyncResponseSchema,
   TrustScoreRequestSchema,
   TrustScoreResponseSchema,
   TrustScoreSyncResponseSchema,
@@ -38,6 +39,7 @@ import {
   type BudgetResponse,
   type PublishRequest,
   type PublishResponse,
+  type SkillRevocationSyncResponse,
   type TrustScoreRequest,
   type TrustScoreResponse,
   type TrustScoreSyncResponse,
@@ -188,6 +190,17 @@ export class UpstreamClient {
       `/v1/sync/trust-scores?since=${encodeURIComponent(since)}`,
     );
     return TrustScoreSyncResponseSchema.parse(body);
+  }
+
+  async syncRevocations(since: string): Promise<SkillRevocationSyncResponse> {
+    if (since.trim() === '') {
+      throw new UpstreamError('bad_request', 'since must be non-empty');
+    }
+    const body = await this.call(
+      'GET',
+      `/v1/sync/revocations?since=${encodeURIComponent(since)}`,
+    );
+    return SkillRevocationSyncResponseSchema.parse(body);
   }
 
   // ── Core call pipeline ─────────────────────────────────────────────────
