@@ -68,7 +68,7 @@ for (const [key, rows] of groups) {
   const body = [
     marker,
     "",
-    "Per-file high/critical finding from the scheduled cognium-dev scan of `main`.",
+    "Per-file high/critical finding from the scheduled cognium scan of `main`.",
     "",
     lines,
   ].join("\n");
