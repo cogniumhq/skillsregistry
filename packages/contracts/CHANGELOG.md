@@ -1,5 +1,12 @@
 # @skillsregistry/contracts
 
+## 3.0.2
+
+### Patch Changes
+
+- 73460d6: Relax SkillRevocationSyncResponseSchema `next_cursor` to optional opaque string for mothership base64(JSON) pagination.
+- ca43618: Align TrustScoreSyncResponseSchema `next_cursor` with opaque mothership pagination (parity with revocation sync).
+
 ## 3.0.1
 
 ### Patch Changes
