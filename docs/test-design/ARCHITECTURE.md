@@ -56,8 +56,8 @@ Cross-plane: **Cortex** and **Controldeck** call mothership search/trust via the
 
 | Priority | Flow | Risk | L2/L3 |
 |----------|------|------|-------|
-| P0 | Upstream error → HTTP mapping (local proxy) | Wrong status leaks auth semantics or hides budget exhaustion | L2 — **this run** |
+| P0 | Upstream error → HTTP mapping (local proxy) | Wrong status leaks auth semantics or hides budget exhaustion | L2 — done (`upstream-error-http-map`, 5) |
 | P0 | Search camelCase vs legacy snake (X6 drift) | Silent filter drop | L1 exists; add L2 route body test |
-| P1 | Revocation delta pull (`GET /v1/sync/revocations`) | Stale trust after mothership revoke | L2 client method + schema (not yet in `UpstreamClient`) |
+| P0 | Revocation delta apply (pulled events never applied locally) | Mothership-revoked skill stays servable locally | L2 — **this run** (`revocation-delta-apply`, 5 + L3 blueprint); pull exists in `UpstreamClient`, poll scaffold + apply SQL still outstanding |
 | P1 | Tenant header oracle on search body | Cross-tenant existence leak | Covered in `sr`; port key cases to local public routes |
 | P2 | Migration publish + sandbox contract exit 90 | L3 sandbox mis-provision | L2 `sandbox_contract_violated` mapping; L3 needs staging |
