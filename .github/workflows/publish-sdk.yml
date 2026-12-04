@@ -16,7 +16,7 @@ permissions:
 jobs:
   release:
     name: version + publish @skillsregistry/*
-    runs-on: [self-hosted, grace]
+    runs-on: cognium-ci-public
     # Containerised to match ci.yml. Those jobs run as root and leave
     # root-owned files in the shared runner workspace, so a bare-metal job here
     # would fail at checkout with "Permission denied" while cleaning.
