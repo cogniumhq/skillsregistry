@@ -281,7 +281,7 @@ describe('handleMcpRequest — tools/call', () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Policy hook — cortex.md §16.4 two enforcement points
+// Policy hook — two enforcement points
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe('handleMcpRequest — McpPolicyPort', () => {

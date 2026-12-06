@@ -292,7 +292,7 @@ export interface InvocationRecorderPort {
 }
 
 /**
- * Optional per-tenant policy gate per cortex.md §16.4 ("two enforcement points,
+ * Optional per-tenant policy gate ("two enforcement points,
  * same policy"). Called by dispatch at BOTH edges:
  *
  *   1. `tools/list` — filter the advertised tool set. A tool the caller can't

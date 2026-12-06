@@ -21,7 +21,7 @@ const ALLOWED_CONDITION_TOKENS = /^[\d\s.,"'true false null undefined\-+><=!&|()
  * Non-string leaves (widened in 1.1.0 — numbers, booleans, `null`, nested
  * objects, arrays) are passed through verbatim. This resolver is deliberately
  * flat-only: `{{...}}` inside a nested structure is *not* expanded. Callers
- * that need recursive expansion (e.g. Cortex) run their own resolver upstream.
+ * that need recursive expansion (e.g. the gateway) run their own resolver upstream.
  */
 export function resolveInputs(
 	step: WorkflowStep,

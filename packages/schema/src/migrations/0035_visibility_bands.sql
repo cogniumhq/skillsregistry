@@ -1,10 +1,10 @@
 -- 0035_visibility_bands.sql
--- Expand chk_visibility to the four tenant-scope bands per cortex.md §16.6.
+-- Expand chk_visibility to the four tenant-scope bands.
 --
 -- Before: {public, private, unlisted}    (3 bands, from 0014_v52_columns)
 -- After:  {public, private, tenant_private, tenant_internal, unlisted}
 --
--- cortex.md §16.6:
+-- Gateway search contract:
 --   "SKILLS_REGISTRY_SERVICE.search accepts tenantId filter; returns
 --    public + tenant-private + tenant-internal skills."
 --

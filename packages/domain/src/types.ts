@@ -97,7 +97,7 @@ export interface EmbeddingSet {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * Visibility bands per cortex.md §16.6. Four-band model (v6.3, migration 0035):
+ * Visibility bands. Four-band model (v6.3, migration 0035):
  *
  *   public          — everyone (default)
  *   private         — legacy alias, kept so pre-v6.3 rows / callers still parse;
@@ -126,7 +126,7 @@ export interface SearchFilters {
   version?: string; // v5.0: pin to specific version
   // v5.2: execution environment + visibility
   runtimeEnv?: string[]; // filter by runtime environment(s)
-  visibility?: SkillVisibility; // v6.3: 4-band model per cortex.md §16.6
+  visibility?: SkillVisibility; // v6.3: 4-band model
   // v5.3: portable filter
   portable?: boolean;
   // Facet filters (sr#30): OR within a dimension, AND across dimensions.
@@ -219,7 +219,7 @@ export interface FindSkillRequest {
   visibility?: SkillVisibility;
   portable?: boolean;
   /**
-   * Hard trust-score floor (0..1). Cortex sends this per cortex.md §6.2.
+   * Hard trust-score floor (0..1). The gateway sends this.
    * When set, overrides the appetite-derived threshold. Skills below this
    * score are excluded before the confidence gate even sees them.
    */
@@ -227,7 +227,7 @@ export interface FindSkillRequest {
   /**
    * When false (default when appetite='strict'/'cautious'), skills tagged
    * vulnerable / contains-vulnerable are excluded. When true, they pass.
-   * Cortex sends this alongside minTrust; explicit setting overrides the
+   * The gateway sends this alongside minTrust; explicit setting overrides the
    * appetite-derived default (`appetiteToAllowVulnerable`).
    */
   allowVulnerable?: boolean;

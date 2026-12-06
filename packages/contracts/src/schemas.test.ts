@@ -804,13 +804,13 @@ describe('AppetiteSchema', () => {
   });
 });
 
-describe('SearchRequestSchema (cortex.md §6.2)', () => {
+describe('SearchRequestSchema (gateway search body)', () => {
   it('accepts a minimal request', () => {
     const v = { query: 'format typescript' };
     expect(SearchRequestSchema.parse(v)).toEqual(v);
   });
 
-  it('accepts the full cortex-shape body', () => {
+  it('accepts the full gateway-shape body', () => {
     const v = {
       query: 'format typescript',
       tenantId: 't-1',
@@ -1102,7 +1102,7 @@ describe('TrustScoreDelta + Sync', () => {
   });
 });
 
-describe('SkillRevocationReasonSchema (cortex.md §12)', () => {
+describe('SkillRevocationReasonSchema (revocation events)', () => {
   it.each([
     'security',
     'compliance',
