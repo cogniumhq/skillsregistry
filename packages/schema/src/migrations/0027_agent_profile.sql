@@ -3,11 +3,11 @@
 --
 -- Per skill-convention.md v1.1 §14.2, `runtime_env = 'agent'` skills declare a
 -- sandbox profile (memory, CPU, wall-clock, budget caps, egress list) that
--- Cortex consumes when provisioning the extended Daytona sandbox. We store
+-- the gateway consumes when provisioning the extended Daytona sandbox. We store
 -- this as a JSONB blob (not first-class columns) for two reasons:
 --   1. The v1.1 convention is still evolving; first-classing fields now would
 --      churn the schema every minor rev.
---   2. Cortex is the consumer; the registry just persists what the publisher
+--   2. The gateway is the consumer; the registry just persists what the publisher
 --      declared. No queries filter on these fields today.
 --
 -- Schema (informal, validated at publish time by Zod):

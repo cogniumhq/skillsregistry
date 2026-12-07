@@ -1,5 +1,5 @@
 {
-  "generatedFrom": "cogniumhq/sr src/publish/canonical-payload.ts, src/publish/request-signature.ts, src/identity/issuer.ts",
+  "generatedFrom": "the hosted registry's src/publish/canonical-payload.ts, src/publish/request-signature.ts, src/identity/issuer.ts",
   "sig": {
     "publisherKeyId": "pk_golden_key_0001",
     "signedAt": "2026-09-30T12:00:00Z",
