@@ -43,7 +43,7 @@ const SKILL = {
   BIOME: '550e8400-e29b-41d4-a716-446655440010',
   BLACK: '550e8400-e29b-41d4-a716-446655440011',
   SEMGREP: '550e8400-e29b-41d4-a716-446655440012',
-  SNYK: '550e8400-e29b-41d4-a716-446655440013',
+  SCA_SCANNER: '550e8400-e29b-41d4-a716-446655440013',
   CODEQL: '550e8400-e29b-41d4-a716-446655440014',
   DOCKER_BUILD: '550e8400-e29b-41d4-a716-446655440015',
   DOCKERFILE_LINT: '550e8400-e29b-41d4-a716-446655440016',
@@ -179,10 +179,10 @@ const ALT = {
     '49202c54-6431-4e13-8ecb-9ef633e41812', // Trivy (glama)
     '0006c23e-ea0f-4554-bd53-a2f0045b36e7', // Trivy Security Scanner MCP Server (glama)
   ],
-  SNYK: [
-    '02a50a22-b9ad-4e24-90dd-f9375267fe1a', // io.snyk/mcp
-    '56c5399c-9db8-4e98-bfaa-69613eb2fab4', // Snyk MCP Server (glama)
-    'f4194e58-6c52-4cce-8734-5538a695bd71', // Snyk Studio MCP (glama)
+  SCA_SCANNER: [
+    '02a50a22-b9ad-4e24-90dd-f9375267fe1a', // SCA scanner MCP (vendor listing)
+    '56c5399c-9db8-4e98-bfaa-69613eb2fab4', // SCA scanner MCP server (glama)
+    'f4194e58-6c52-4cce-8734-5538a695bd71', // SCA scanner studio MCP (glama)
     'e95e8b1e-4fd3-4cbf-bf5a-47527b21e5c6', // depguard (SCA tool)
   ],
   DATADOG: [
@@ -464,7 +464,7 @@ export const evalFixtures: EvalFixture[] = [
   { id: 'eval-business-010', query: 'automate infrastructure provisioning for cloud migration', expectedSkillId: SKILL.TERRAFORM, acceptableSkillIds: [...ALT.TERRAFORM, ...ALT.INFRA_AS_CODE], pattern: 'business' },
   { id: 'eval-business-011', query: 'automate the release and versioning process', expectedSkillId: SKILL.SEMANTIC_RELEASE, acceptableSkillIds: ALT.SEMANTIC_RELEASE, pattern: 'business' },
   { id: 'eval-business-012', query: 'generate API documentation for partner integrations', expectedSkillId: SKILL.SWAGGER_CODEGEN, acceptableSkillIds: [...ALT.SWAGGER, ...ALT.API_DOCS, SKILL.TYPEDOC], acceptableNamePatterns: ['swagger', 'openapi', 'api doc', 'typedoc', 'redoc'], pattern: 'business' },
-  { id: 'eval-business-013', query: 'keep all project dependencies secure and up to date', expectedSkillId: SKILL.DEPENDABOT, acceptableSkillIds: [...ALT.DEPENDABOT, ...ALT.SNYK, ...ALT.DEP_SECURITY, SKILL.CARGO_DENY], pattern: 'business' },
+  { id: 'eval-business-013', query: 'keep all project dependencies secure and up to date', expectedSkillId: SKILL.DEPENDABOT, acceptableSkillIds: [...ALT.DEPENDABOT, ...ALT.SCA_SCANNER, ...ALT.DEP_SECURITY, SKILL.CARGO_DENY], pattern: 'business' },
   { id: 'eval-business-014', query: 'ensure website works on all major browsers', expectedSkillId: SKILL.PLAYWRIGHT, acceptableSkillIds: [...ALT.PLAYWRIGHT, ...ALT.FRONTEND_TESTING, ...ALT.BROWSER_DEBUG, '8c794d32-17b0-476b-a4ab-3d6c0e9a2e03' /* CanIUse MCP (browser compat) */], acceptableNamePatterns: ['playwright', 'browserstack', 'caniuse', 'applitools', 'browser'], pattern: 'business' },
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -479,7 +479,7 @@ export const evalFixtures: EvalFixture[] = [
   { id: 'eval-alternate-006', query: 'document converter markup to portable format', expectedSkillId: SKILL.PANDOC, acceptableSkillIds: [...ALT.PANDOC, ...ALT.DOC_CONVERTER], pattern: 'alternate' },
   { id: 'eval-alternate-007', query: 'fast javascript typescript formatter linter combo', expectedSkillId: SKILL.BIOME, pattern: 'alternate' },
   { id: 'eval-alternate-008', query: 'SAST security scanning multi language', expectedSkillId: SKILL.SEMGREP, acceptableSkillIds: ALT.SEMGREP, pattern: 'alternate' },
-  { id: 'eval-alternate-009', query: 'software composition analysis dependency checker', expectedSkillId: SKILL.SNYK, acceptableSkillIds: [...ALT.SNYK, ...ALT.DEPENDABOT, ...ALT.DEP_SECURITY], acceptableNamePatterns: ['snyk', 'dependency', 'sca', 'vulnerability', 'audit', 'sbom'], pattern: 'alternate' },
+  { id: 'eval-alternate-009', query: 'software composition analysis dependency checker', expectedSkillId: SKILL.SCA_SCANNER, acceptableSkillIds: [...ALT.SCA_SCANNER, ...ALT.DEPENDABOT, ...ALT.DEP_SECURITY], acceptableNamePatterns: ['dependency', 'sca', 'vulnerability', 'audit', 'sbom'], pattern: 'alternate' },
   { id: 'eval-alternate-010', query: 'IaC cloud provisioning declarative', expectedSkillId: SKILL.TERRAFORM, acceptableSkillIds: [...ALT.TERRAFORM, ...ALT.INFRA_AS_CODE, ...ALT.CLOUD_DEPLOY], pattern: 'alternate' },
   { id: 'eval-alternate-011', query: 'k8s cluster management deploy pods', expectedSkillId: SKILL.KUBECTL, acceptableSkillIds: ALT.KUBECTL, pattern: 'alternate' },
   { id: 'eval-alternate-012', query: 'HTTP request testing command line tool', expectedSkillId: SKILL.HTTPIE, acceptableSkillIds: ALT.API_TESTING, pattern: 'alternate' },
@@ -509,7 +509,7 @@ export const evalFixtures: EvalFixture[] = [
   { id: 'eval-disambig-001', query: 'check my code for issues', expectedSkillId: SKILL.ESLINT, acceptableSkillIds: [...ALT.ESLINT, ...ALT.CODE_QUALITY, SKILL.BIOME], pattern: 'direct' },
   { id: 'eval-disambig-002', query: 'static analysis to find security problems in my source code', expectedSkillId: SKILL.SEMGREP, acceptableSkillIds: [...ALT.SEMGREP, SKILL.CODEQL, ...ALT.SECURITY_ANALYSIS], pattern: 'direct' },
   { id: 'eval-disambig-003', query: 'code formatter for my project', expectedSkillId: SKILL.PRETTIER, acceptableSkillIds: [SKILL.BIOME, SKILL.BLACK, ...ALT.TS_TOOLS, ...ALT.FORMATTERS, ...ALT.CODE_QUALITY, ...ALT.ESLINT], pattern: 'direct' },
-  { id: 'eval-disambig-004', query: 'check dependency vulnerabilities', expectedSkillId: SKILL.SNYK, acceptableSkillIds: [...ALT.SNYK, ...ALT.DEP_SECURITY, ...ALT.DEPENDABOT, ...ALT.SECURITY_ANALYSIS], pattern: 'direct' },
+  { id: 'eval-disambig-004', query: 'check dependency vulnerabilities', expectedSkillId: SKILL.SCA_SCANNER, acceptableSkillIds: [...ALT.SCA_SCANNER, ...ALT.DEP_SECURITY, ...ALT.DEPENDABOT, ...ALT.SECURITY_ANALYSIS], pattern: 'direct' },
   { id: 'eval-disambig-005', query: 'lint my dockerfile', expectedSkillId: SKILL.HADOLINT, acceptableSkillIds: [SKILL.DOCKERFILE_LINT], pattern: 'direct' },
   { id: 'eval-disambig-006', query: 'test my API endpoints', expectedSkillId: SKILL.POSTMAN, acceptableSkillIds: [...ALT.POSTMAN, ...ALT.API_TESTING], pattern: 'direct' },
   { id: 'eval-disambig-007', query: 'run a local database for testing', expectedSkillId: SKILL.DOCKER_POSTGRES, acceptableSkillIds: ALT.POSTGRES, pattern: 'direct' },
@@ -528,7 +528,7 @@ export const evalFixtures: EvalFixture[] = [
 
   { id: 'eval-hardening-001', query: 'javascript linter to enforce coding standards', expectedSkillId: SKILL.ESLINT, acceptableSkillIds: [...ALT.ESLINT, SKILL.BIOME, ...ALT.CODE_QUALITY], pattern: 'direct' },
   { id: 'eval-hardening-002', query: 'collect application metrics and set up alerting', expectedSkillId: SKILL.PROMETHEUS, acceptableSkillIds: [...ALT.PROMETHEUS, ...ALT.DATADOG, ...ALT.MONITORING], pattern: 'problem' },
-  { id: 'eval-hardening-003', query: 'scan npm packages for known security vulnerabilities', expectedSkillId: SKILL.SNYK, acceptableSkillIds: [...ALT.SNYK, ...ALT.DEP_SECURITY, ...ALT.DEPENDABOT, '926d5d00-f4ba-47c6-a160-2f9ebc08fdb6' /* io.github.rog0x/npm */, 'f81f230d-3d61-42c8-a246-edc1f5c633ac' /* io.github.alisaitteke/npm-mcp */], pattern: 'direct' },
+  { id: 'eval-hardening-003', query: 'scan npm packages for known security vulnerabilities', expectedSkillId: SKILL.SCA_SCANNER, acceptableSkillIds: [...ALT.SCA_SCANNER, ...ALT.DEP_SECURITY, ...ALT.DEPENDABOT, '926d5d00-f4ba-47c6-a160-2f9ebc08fdb6' /* io.github.rog0x/npm */, 'f81f230d-3d61-42c8-a246-edc1f5c633ac' /* io.github.alisaitteke/npm-mcp */], pattern: 'direct' },
   { id: 'eval-hardening-004', query: 'run end to end browser tests for web application', expectedSkillId: SKILL.PLAYWRIGHT, acceptableSkillIds: [...ALT.PLAYWRIGHT, ...ALT.BROWSER_DEBUG, ...ALT.FRONTEND_TESTING], pattern: 'direct' },
 ];
 
