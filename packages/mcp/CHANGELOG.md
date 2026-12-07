@@ -1,5 +1,17 @@
 # @skillsregistry/mcp
 
+## 1.2.5
+
+### Patch Changes
+
+- d210b4f: Test-only coverage for MCP dispatch and LLM proxy tenant resilience helpers. No runtime or public API change.
+- 819d263: Remove internal references from source comments, migration comments and changelog text so the next release no longer carries them in published package contents. No runtime behavior change.
+- Updated dependencies [b55b68b]
+- Updated dependencies [9c2e325]
+- Updated dependencies [d210b4f]
+- Updated dependencies [819d263]
+  - @skillsregistry/domain@2.1.0
+
 ## 1.2.4
 
 ### Patch Changes

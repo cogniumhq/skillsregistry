@@ -1,5 +1,11 @@
 # @skillsregistry/schema
 
+## 1.2.3
+
+### Patch Changes
+
+- 819d263: Remove internal references from source comments, migration comments and changelog text so the next release no longer carries them in published package contents. No runtime behavior change.
+
 ## 1.2.2
 
 ### Patch Changes

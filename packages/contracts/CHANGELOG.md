@@ -1,5 +1,13 @@
 # @skillsregistry/contracts
 
+## 3.0.2
+
+### Patch Changes
+
+- 73460d6: Relax SkillRevocationSyncResponseSchema `next_cursor` to optional opaque string for mothership base64(JSON) pagination.
+- ca43618: Align TrustScoreSyncResponseSchema `next_cursor` with opaque mothership pagination (parity with revocation sync).
+- 819d263: Remove internal references from source comments, migration comments and changelog text so the next release no longer carries them in published package contents. No runtime behavior change.
+
 ## 3.0.1
 
 ### Patch Changes
