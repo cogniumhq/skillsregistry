@@ -158,7 +158,7 @@ async function dispatch(
 
       case 'tools/list': {
         if (isNotification) return null;
-        // cortex.md §16.4 enforcement point #1 — filter the advertised
+        // Enforcement point #1 — filter the advertised
         // tool set through the optional per-tenant policy. Absent policy
         // adapter = allow-all (v1 posture).
         const visibleTools = ctx.adapters.policy
@@ -185,7 +185,7 @@ async function dispatch(
             `Unknown tool: ${params.name}`,
           );
         }
-        // cortex.md §16.4 enforcement point #2 — re-check policy at invoke
+        // Enforcement point #2 — re-check policy at invoke
         // time so a hallucinated / stale tool name from the LLM cannot
         // bypass the tenant scope. Same shape as the list-time filter:
         // absent policy = allow. Returned as JSONRPC_METHOD_NOT_FOUND so

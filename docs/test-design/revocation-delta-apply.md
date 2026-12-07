@@ -6,7 +6,7 @@
 sequenceDiagram
   participant Poll as Poll scaffold (missing)
   participant UC as UpstreamClient.syncRevocations
-  participant MS as sr mothership GET /v1/sync/revocations
+  participant MS as mothership GET /v1/sync/revocations
   participant Apply as Apply step (missing)
   participant DB as Local skills table
   participant Search as pgvector search
@@ -35,9 +35,9 @@ refreshes trust columns but never `status`).
 
 | Piece | Producer / owner | File |
 |-------|-----------------|------|
-| Event envelope + `event_id` idempotency key | `cogniumhq/sr` | `src/routes/sync.ts` (`makeEventId` = `skill_id@revoked_at_iso`) |
+| Event envelope + `event_id` idempotency key | the hosted registry | `src/routes/sync.ts` (`makeEventId` = `skill_id@revoked_at_iso`) |
 | Contract (`SkillRevocationEventSchema` / `SkillRevocationSyncResponseSchema`) | this repo | `packages/contracts/src/upstream.ts` |
-| Producer pagination (composite `(revoked_at, id)`, scope-filtered internet ingress) | `cogniumhq/sr` | `src/routes/sync.ts`, `tests/routes/sync.test.ts` |
+| Producer pagination (composite `(revoked_at, id)`, scope-filtered internet ingress) | the hosted registry | `src/routes/sync.ts`, `tests/routes/sync.test.ts` |
 | Consumer pull (`syncRevocations` through air-gap gate → bucket → breaker → `UpstreamError` decode) | this repo | `apps/local/src/upstream-client/client.ts`, `client.test.ts` |
 | Search exclusion of revoked rows | this repo | `packages/domain/src/providers/pgvector-provider.ts` (`BLOCKED_STATUSES`) |
 | Local read serving any row incl. revoked | this repo | `apps/local/src/skills/skills-client.ts` (`getSkill`/`loadLocal`/`writeThrough`) |
@@ -53,7 +53,7 @@ tenant); internal ingress keeps the full feed. The open issue
 
 | Level | Execution | Fixtures |
 |-------|-----------|----------|
-| L1 | Zod parse of producer-shaped pages | `packages/contracts` suite — `SkillRevocationSyncResponseSchema` accepts opaque `next_cursor`, rejects malformed cursors only at decode in `sr` |
+| L1 | Zod parse of producer-shaped pages | `packages/contracts` suite — `SkillRevocationSyncResponseSchema` accepts opaque `next_cursor`, rejects malformed cursors only at decode in the hosted registry |
 | L2 | In-process `UpstreamClient` with `fakeFetch` queue + fake `Pool` for the apply guard assertions | `apps/local/src/upstream-client/revocation-delta-hermetic.test.ts` (this run): pull-ordering + staleness guards — the executable half of the missing scaffold |
 | L3 | Full Hono route + timer-driven poller applying pages to a real Postgres, asserting search exclusion + `getSkill` surfacing | `needs-runner-wiring`: no poll scaffold, no apply SQL, and no `GET /v1/sync` local route exist yet; needs product code (out of QE scope) + container Postgres |
 
