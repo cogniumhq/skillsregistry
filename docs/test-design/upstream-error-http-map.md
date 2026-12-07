@@ -7,7 +7,7 @@ sequenceDiagram
   participant Client as Local API client
   participant Route as apps/local routes
   participant UC as UpstreamClient
-  participant MS as sr mothership API
+  participant MS as mothership API
   participant Map as upstream-response.ts
 
   Client->>Route: GET/POST proxy route
@@ -23,7 +23,7 @@ sequenceDiagram
 ## Cross-repo and trust boundaries
 
 - **Wire taxonomy** is owned by `@skillsregistry/contracts` (`UpstreamErrorSchema`, `UpstreamErrorCode` in `packages/contracts/src/upstream.ts`).
-- **Mothership** (`cogniumhq/sr`) emits the JSON envelope on failures; local node must not invent divergent `code` strings.
+- **Mothership** (the hosted registry) emits the JSON envelope on failures; local node must not invent divergent `code` strings.
 - **Local mapping** (`apps/local/src/http/upstream-response.ts`) is the single table used by `routes/public.ts` and `routes/admin.ts`. Deliberate choice: mothership `unauthenticated` / `forbidden` map to **502**, not 401/403, so callers are not blamed for the node's mothership API key or plan limits.
 
 ## E2E harness design
