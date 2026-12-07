@@ -1,5 +1,16 @@
 # @skillsregistry/eval
 
+## 1.0.7
+
+### Patch Changes
+
+- 0443f1f: The eval fixtures use a neutral key for the software-composition-analysis skill, so the seeded fixture skill is now `sca-scanner` ("Sca Scanner"). Its fixture id and acceptable ids are unchanged.
+- Updated dependencies [b55b68b]
+- Updated dependencies [9c2e325]
+- Updated dependencies [d210b4f]
+- Updated dependencies [819d263]
+  - @skillsregistry/domain@2.1.0
+
 ## 1.0.6
 
 ### Patch Changes

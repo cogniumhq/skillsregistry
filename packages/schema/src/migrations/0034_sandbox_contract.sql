@@ -22,12 +22,12 @@
 --     }
 --   }
 --
--- Motivation (from techspec):
+-- Motivation:
 --   - skill-convention.md §9.1 image-family pinning (skill-base, skill-java,
 --     cognium-scan-base, agent-base) — the whole L3 sandbox contract keys off
 --     `sandbox.image`. Without a column, the mothership + local can't store it.
---   - cortex.md §7.4 Sandbox seam is provider-neutral over exactly these fields.
---   - Roadmap Lane 0 (§3.6 P1 immediate) needs per-skill image pins to land the
+--   - The gateway's sandbox seam is provider-neutral over exactly these fields.
+--   - The roadmap needs per-skill image pins to land the
 --     `skill-base:1.0.0` cutover.
 --
 -- The pre-v1.3 `agent_profile` column stays in place (append-only per

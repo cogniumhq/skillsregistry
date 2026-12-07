@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS authors (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  handle TEXT UNIQUE NOT NULL,              -- @eyal | @cortex-forge-bot
+  handle TEXT UNIQUE NOT NULL,              -- e.g. @alice | @publisher-bot
   display_name TEXT,
   author_type TEXT NOT NULL DEFAULT 'human'
     CHECK (author_type IN ('human', 'bot', 'org')),

@@ -1,5 +1,17 @@
 # @skillsregistry/mcp
 
+## 1.2.5
+
+### Patch Changes
+
+- d210b4f: Test-only coverage for MCP dispatch and LLM proxy tenant resilience helpers. No runtime or public API change.
+- 819d263: Remove internal references from source comments, migration comments and changelog text so the next release no longer carries them in published package contents. No runtime behavior change.
+- Updated dependencies [b55b68b]
+- Updated dependencies [9c2e325]
+- Updated dependencies [d210b4f]
+- Updated dependencies [819d263]
+  - @skillsregistry/domain@2.1.0
+
 ## 1.2.4
 
 ### Patch Changes
@@ -79,7 +91,7 @@
 
 ### Minor Changes
 
-- 5e6018b: Ship `McpPolicyPort` — optional per-tenant tool-visibility gate for the two enforcement points cortex.md §16.4 mandates. Consumers wire an adapter implementing `isToolAllowed(toolName, tenantId): Promise<boolean>` into `McpAdapters.policy`. When present, the dispatcher: (1) filters the `tools/list` advertised set through the policy so a caller only sees tools they can invoke, and (2) re-checks at `tools/call` invocation time and returns `-32601 Method Not Found` for disallowed calls — same shape as an unknown tool, so a caller cannot distinguish "doesn't exist" from "not for you". Omitted policy = allow-all (v1 single-tenant local install posture), no behavior change.
+- 5e6018b: Ship `McpPolicyPort` — optional per-tenant tool-visibility gate for the two enforcement points the gateway policy requires. Consumers wire an adapter implementing `isToolAllowed(toolName, tenantId): Promise<boolean>` into `McpAdapters.policy`. When present, the dispatcher: (1) filters the `tools/list` advertised set through the policy so a caller only sees tools they can invoke, and (2) re-checks at `tools/call` invocation time and returns `-32601 Method Not Found` for disallowed calls — same shape as an unknown tool, so a caller cannot distinguish "doesn't exist" from "not for you". Omitted policy = allow-all (v1 single-tenant local install posture), no behavior change.
 
   Closes review finding S6.
 

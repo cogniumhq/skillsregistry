@@ -8,7 +8,7 @@
 // Writes one row to `mcp_invocations` for every `tools/call`. Skill-resolving
 // tools (`get_skill`, `get_trust_breakdown`, `resolve_composition`) also bump
 // the existing `agent_invocation_count` aggregator on `skills` so MCP traffic
-// shows up on the agent leaderboard alongside Cortex / direct-REST traffic.
+// shows up on the agent leaderboard alongside gateway / direct-REST traffic.
 //
 // Wrap `recorder.record(...)` in your `AfterResponse` so it never sits on
 // the request critical path. Errors are logged + swallowed.

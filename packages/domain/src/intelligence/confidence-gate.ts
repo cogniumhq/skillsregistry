@@ -54,7 +54,7 @@ export interface FindSkillOptions {
   tags?: string[];
   category?: string;
   runtimeEnv?: string[];
-  /** 4-band tenant-scope visibility per cortex.md §16.6. */
+  /** 4-band tenant-scope visibility. */
   visibility?: SkillVisibility;
   portable?: boolean;
   /** Facet filters (sr#30): OR within a dimension, AND across. */
@@ -62,7 +62,7 @@ export interface FindSkillOptions {
   domains?: string[];
   /**
    * Overrides the appetite-derived trust-score floor. Threading in from
-   * `FindSkillRequest.minTrust` (Cortex sends this per §6.2).
+   * `FindSkillRequest.minTrust` (the gateway sends this).
    */
   minTrust?: number;
   /** Overrides `appetiteToAllowVulnerable(appetite)` when set. */
@@ -198,7 +198,7 @@ export class ConfidenceGate {
     const embedding = await this.embedFn(query);
 
     // ── 3. Build Filters ──
-    // `minTrust` + `allowVulnerable` (Cortex per cortex.md §6.2) override the
+    // `minTrust` + `allowVulnerable` (sent by the gateway) override the
     // appetite-derived defaults when the caller sets them explicitly. Missing
     // → fall back to the appetite mapping.
     const filters: SearchFilters = {

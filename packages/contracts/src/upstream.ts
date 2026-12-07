@@ -16,7 +16,7 @@
 import { z } from 'zod';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Search — POST /v1/search  (per cortex.md §6.2 SkillsRegistry service binding)
+// Search — POST /v1/search  (SkillsRegistry service binding)
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -33,7 +33,7 @@ export const AppetiteSchema = z.enum([
 export type Appetite = z.infer<typeof AppetiteSchema>;
 
 /**
- * Visibility bands per cortex.md §16.6. Four-band tenant-scope model
+ * Visibility bands. Four-band tenant-scope model
  * (schema migration 0035). `private` is a legacy alias kept for pre-v6.3
  * consumers — new writes should prefer `tenant_private`.
  *
@@ -52,17 +52,17 @@ export const SkillVisibilitySchema = z.enum([
 export type SkillVisibility = z.infer<typeof SkillVisibilitySchema>;
 
 /**
- * Search request per cortex.md §6.2:
+ * Search request:
  *
  *   POST /v1/search  { query, appetite, minTrust, allowVulnerable, tenantId, limit }
  *
- * Fields beyond the cortex minimum (`tags`, `category`, `runtimeEnv`,
+ * Fields beyond the gateway minimum (`tags`, `category`, `runtimeEnv`,
  * `visibility`, `portable`) are the local node's search superset — the
  * mothership treats them as optional filters when set.
  *
  * **v2.0.0 (MAJOR).** Field names flipped snake_case → camelCase to match
  * every current caller (mothership inline schema at `src/routes/search.ts`,
- * Cortex `SkillsRegistryClient.findSkill()`, local-node route surface). The
+ * the gateway's `SkillsRegistryClient.findSkill()`, local-node route surface). The
  * v1.x snake_case shape caught no real consumers — 100% of live wire traffic
  * was already camelCase, so the shared contract was inert. Aligning the
  * contract to observed reality eliminates the silent-drop risk documented as
@@ -79,7 +79,7 @@ export const SearchRequestSchema = z.object({
   appetite: AppetiteSchema.optional(),
   /**
    * Hard trust-score floor (0..1). Overrides `appetite` when set.
-   * Cortex sends this to gate before the confidence tier is even assessed.
+   * The gateway sends this to gate before the confidence tier is even assessed.
    */
   minTrust: z.number().min(0).max(1).optional(),
   /**
@@ -154,7 +154,7 @@ export type BudgetResponse = z.infer<typeof BudgetResponseSchema>;
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * Sandbox contract per `skill-convention.md` v1.3 §9. The runtime (Cortex L3,
+ * Sandbox contract per `skill-convention.md` v1.3 §9. The runtime (the gateway,
  * on any Sandbox-seam adapter — Daytona / Novita / E2B) reads these fields
  * verbatim to provision the execution environment. Applies to any skill with
  * a sandbox surface (`runtime_env` ∈ {vm, agent} today; `api` may declare
@@ -162,7 +162,7 @@ export type BudgetResponse = z.infer<typeof BudgetResponseSchema>;
  *
  * `image` is the OCI ref — the portability anchor (§9.1). The image family
  * (`skill-base`, `skill-java`, `cognium-scan-base`, `agent-base`) is derived
- * by prefix-matching the ref; not enforced here so the Lane 0 rollout can
+ * by prefix-matching the ref; not enforced here so the image rollout can
  * ship unbuilt images without tripping ingest.
  *
  * `egress` is a default-deny allow-list of hostnames (§9.3). Every host the
@@ -172,7 +172,7 @@ export type BudgetResponse = z.infer<typeof BudgetResponseSchema>;
  * `profile: 'agent'` + `budget_caps` are the agent-runtime extension
  * (§14.2). `budget_caps` are hard caps enforced in-band by the agent skill's
  * wrapper script through session metering — the caller cannot rely
- * on Cortex enforcing them at the outer boundary.
+ * on the gateway enforcing them at the outer boundary.
  */
 export const SkillSandboxSchema = z.object({
   /** OCI ref, e.g. `ghcr.io/example/skill-base:1.0.0`. */
@@ -193,7 +193,7 @@ export const SkillSandboxSchema = z.object({
   profile: z.literal('agent').optional(),
   /**
    * Agent-only hard caps. Enforced in-band by the wrapper script via
-   * LLM-proxy metering (Cortex only enforces the outer wall-clock via
+   * LLM-proxy metering (the gateway only enforces the outer wall-clock via
    * provider timeout).
    */
   budget_caps: z
@@ -229,7 +229,7 @@ export const PublishRequestSchema = z.object({
     mcp_url: z.string().url().optional(),
     /**
      * Sandbox contract per skill-convention v1.3 §9. Required in practice
-     * for runtime_env ∈ {vm, agent} (Cortex L3 dispatch reads it directly);
+     * for runtime_env ∈ {vm, agent} (gateway dispatch reads it directly);
      * kept optional at the schema level so pre-v1.3 rows / api+llm skills
      * don't need to carry it.
      */
@@ -277,12 +277,12 @@ export const TrustScoreSyncResponseSchema = z.object({
   next_cursor: z.string().optional(),
 });
 // ──────────────────────────────────────────────────────────────────────────────
-// Skill revocation — per cortex.md §12
+// Skill revocation
 // ──────────────────────────────────────────────────────────────────────────────
 //
 // When SkillsRegistry revokes or deprecates a skill it emits an event that
-// consumers (Cortex, local nodes, third-party agents) subscribe to via
-// webhook or a pull cursor at GET /v1/sync/revocations?since=<ISO>. Cortex
+// consumers (the gateway, local nodes, third-party agents) subscribe to via
+// webhook or a pull cursor at GET /v1/sync/revocations?since=<ISO>. The gateway
 // receives the event, matches affected running workflow instances, and
 // propagates notifications; local nodes should sync `skills.revoked_at` /
 // `revoked_reason` / `remediation_*` / `replacement_skill_id` columns.
