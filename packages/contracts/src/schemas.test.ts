@@ -600,7 +600,7 @@ describe('publish envelopes', () => {
 describe('author envelopes', () => {
   const profile = {
     id: 'author_1',
-    handle: 'eyal',
+    handle: 'sample-author',
     displayName: null,
     authorType: 'human',
     bio: null,

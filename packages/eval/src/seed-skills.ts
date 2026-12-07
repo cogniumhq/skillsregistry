@@ -15,7 +15,7 @@ const CATEGORY_BY_KEY: Partial<Record<keyof typeof evalCanonicalSkillIds, string
   CARGO_DENY: 'security',
   TRIVY: 'security',
   SEMGREP: 'security',
-  SNYK: 'security',
+  SCA_SCANNER: 'security',
   CODEQL: 'security',
   LICENSE_CHECKER: 'compliance',
   FOSSA: 'compliance',
