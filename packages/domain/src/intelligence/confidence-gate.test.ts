@@ -292,8 +292,8 @@ describe('ConfidenceGate — tier assessment via findSkill', () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Explicit-filter overrides — Cortex-shape minTrust + allowVulnerable
-// (cortex.md §6.2). When the caller sets them, they override the
+// Explicit-filter overrides — gateway-shape minTrust + allowVulnerable.
+// When the caller sets them, they override the
 // appetite-derived defaults; when absent, appetite drives.
 // ──────────────────────────────────────────────────────────────────────────────
 

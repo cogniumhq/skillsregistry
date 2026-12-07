@@ -8,10 +8,10 @@
 | MCP JSON-RPC | `POST /mcp` | `apps/local/src/routes/mcp.ts`, `packages/mcp/src/dispatch.ts` |
 | Admin UI | Astro (`apps/local/web`) | Playwright+axe in CI (`pnpm --filter @skillsregistry/local-web`) |
 | SDK packages | `@skillsregistry/*` npm tarballs | `packages/*` |
-| Upstream (mothership) wire | `api.skillsregistry.net` | Contract: `packages/contracts/src/upstream.ts`; consumer: `apps/local/src/upstream-client/`; producer: `cogniumhq/sr` (`src/routes/*`) |
+| Upstream (mothership) wire | `api.skillsregistry.net` | Contract: `packages/contracts/src/upstream.ts`; consumer: `apps/local/src/upstream-client/`; producer: the hosted registry (`src/routes/*`) |
 | Control plane hooks | Finding intake, Cognium SAST | `.github/workflows/` (QE does not modify) |
 
-Cross-plane: **Cortex** and **Controldeck** call mothership search/trust via the same camelCase `SearchRequest` contract documented in `upstream.ts` and implemented in `sr/src/routes/search.ts`.
+Cross-plane: the gateway and other hosted clients call mothership search/trust via the same camelCase `SearchRequest` contract documented in `upstream.ts` and implemented in the hosted registry's `src/routes/search.ts`.
 
 ## 2. Test pyramid inventory
 
@@ -32,25 +32,25 @@ Cross-plane: **Cortex** and **Controldeck** call mothership search/trust via the
 ### L3 — browser, container, live
 
 - Admin Astro `check` in CI; full Docker Compose + air-gap smoke on `ubuntu-latest` CI job
-- Hosted mothership E2E lives in `cogniumhq/sr` (`tests/routes/search.test.ts`, Playwright under `web/`)
+- Hosted mothership E2E lives in the hosted registry (`tests/routes/search.test.ts`, Playwright under `web/`)
 - **Needs maintainer wiring**: new Playwright loopback harness for local admin UI (blocked on Q1 for `playwright.config` changes outside existing paths)
 
 ## 3. Cross-repo wire contracts
 
 | Contract | Producer (mothership) | Consumer (local node / SDK) |
 |----------|----------------------|----------------------------|
-| `SearchRequestSchema` (camelCase) | `sr/src/routes/search.ts` | `packages/contracts/src/upstream.ts`, `ConfidenceGate`, `UpstreamClient` |
-| `UpstreamErrorSchema` / codes | `sr` error handlers | `apps/local/src/upstream-client/client.ts`, `apps/local/src/http/upstream-response.ts` |
-| `TrustScore*` / `BudgetResponse` | `sr` trust + tenant routes | `UpstreamClient`, `TrustClient` |
-| MCP tool wire shapes | `sr` MCP surface (proprietary) vs local | `packages/mcp`, `apps/local/src/routes/mcp.test.ts` |
-| Skill visibility bands | `sr` search SQL + tenant context | `SkillVisibilitySchema`, `sr/tests/routes/search.test.ts` tenant/oracle cases |
+| `SearchRequestSchema` (camelCase) | hosted registry `src/routes/search.ts` | `packages/contracts/src/upstream.ts`, `ConfidenceGate`, `UpstreamClient` |
+| `UpstreamErrorSchema` / codes | hosted registry error handlers | `apps/local/src/upstream-client/client.ts`, `apps/local/src/http/upstream-response.ts` |
+| `TrustScore*` / `BudgetResponse` | hosted registry trust + tenant routes | `UpstreamClient`, `TrustClient` |
+| MCP tool wire shapes | hosted registry MCP surface (proprietary) vs local | `packages/mcp`, `apps/local/src/routes/mcp.test.ts` |
+| Skill visibility bands | hosted registry search SQL + tenant context | `SkillVisibilitySchema`, hosted registry `tests/routes/search.test.ts` tenant/oracle cases |
 
 ## 4. E2E framework architecture
 
 - **Runner**: Vitest 4 monorepo projects (`vitest.config.ts`); `pnpm build && pnpm typecheck && pnpm test` on `grace` (glibc `node:22-bookworm` container).
 - **L2 hermetic pattern**: In-process Hono `app.request()`, hand-rolled port fakes, `fakeFetch` queues for `UpstreamClient` — no live Postgres required for most suites (pool stubbed).
-- **L3 pattern (sr reference)**: Playwright on `127.0.0.1` ephemeral ports; SkillsRegistry local node should mirror `sr/web` when L3 admin tests land.
-- **Exit codes**: Align with `controldeck-harness` convention where scripts are added under `scripts/` (0 ok, 1 regression, 2 env missing).
+- **L3 pattern (hosted registry reference)**: Playwright on `127.0.0.1` ephemeral ports; SkillsRegistry local node should mirror the hosted registry's `web/` when L3 admin tests land.
+- **Exit codes**: Use this convention where scripts are added under `scripts/` (0 ok, 1 regression, 2 env missing).
 
 ## 5. Prioritized flow backlog
 
@@ -59,5 +59,5 @@ Cross-plane: **Cortex** and **Controldeck** call mothership search/trust via the
 | P0 | Upstream error → HTTP mapping (local proxy) | Wrong status leaks auth semantics or hides budget exhaustion | L2 — done (`upstream-error-http-map`, 5) |
 | P0 | Search camelCase vs legacy snake (X6 drift) | Silent filter drop | L1 exists; add L2 route body test |
 | P0 | Revocation delta apply (pulled events never applied locally) | Mothership-revoked skill stays servable locally | L2 — **this run** (`revocation-delta-apply`, 5 + L3 blueprint); pull exists in `UpstreamClient`, poll scaffold + apply SQL still outstanding |
-| P1 | Tenant header oracle on search body | Cross-tenant existence leak | Covered in `sr`; port key cases to local public routes |
+| P1 | Tenant header oracle on search body | Cross-tenant existence leak | Covered in the hosted registry; port key cases to local public routes |
 | P2 | Migration publish + sandbox contract exit 90 | L3 sandbox mis-provision | L2 `sandbox_contract_violated` mapping; L3 needs staging |
