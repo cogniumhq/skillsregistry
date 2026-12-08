@@ -22,9 +22,9 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: publish-sdk-${{ github.ref }}
-  cancel-in-progress: false
+# No workflow-level concurrency group: a publish run waiting for `release`
+# approval counts as in progress, and would hold back (and, past one queued
+# run, cancel) the version job of every later push. Each job has its own group.
 
 permissions:
   contents: read
@@ -33,6 +33,9 @@ jobs:
   version:
     name: version PR @skillsregistry/*
     runs-on: [self-hosted, grace]
+    concurrency:
+      group: publish-sdk-version-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -147,8 +150,11 @@ jobs:
     needs: verify
     if: needs.verify.outputs.pending != ''
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-sdk-publish-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 20
-    # The `release` environment should require a reviewer's approval, and
+    # The `release` environment must require a reviewer's approval, and
     # npm's trusted publisher for each package names this workflow and
     # environment.
     environment:

@@ -196,7 +196,13 @@ changesets.
 
 Each package's trusted publisher on npmjs.com must name repository
 `cogniumhq/skillsregistry`, workflow `publish-sdk.yml` and environment
-`release`.
+`release`. The `release` environment must exist with a required reviewer
+(and deployments limited to `main`); if it is missing, GitHub creates it on
+first use with no protection.
+
+Publishing no longer goes through `changeset publish`, so it creates no
+`@skillsregistry/<pkg>@<version>` git tags or GitHub releases. The
+provenance on each npm version links the commit it was built from.
 
 ## Code of conduct
 

@@ -67,7 +67,12 @@ export const publishablePackages = () => {
 // other failure stops the release rather than guessing.
 export const isPublished = (name, version) => {
   const res = run("npm", ["view", `${name}@${version}`, "version", "--json"]);
-  if (res.status === 0) return res.stdout.trim() !== "";
+  if (res.status === 0) {
+    const out = res.stdout.trim();
+    if (out === "") return false;
+    const parsed = JSON.parse(out);
+    return Array.isArray(parsed) ? parsed.includes(version) : parsed === version;
+  }
   if (/E404|404 Not Found/.test(`${res.stdout}\n${res.stderr}`)) return false;
   throw new Error(`npm view ${name}@${version} failed (exit ${res.status}):\n${res.stderr}`);
 };

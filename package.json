@@ -31,7 +31,6 @@
     "listings:bump": "node scripts/bump-listing-version.mts",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "changeset publish",
     "release:plan": "node scripts/sdk-release.mjs plan",
     "release:pack": "node scripts/sdk-release.mjs pack",
     "release:publish": "node scripts/sdk-release.mjs publish",
