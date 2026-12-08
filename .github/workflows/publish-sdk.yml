@@ -1,5 +1,23 @@
 name: Publish SDK packages
 
+# On every push to main:
+#
+#   version  changesets opens or updates the "chore: version @skillsregistry/*
+#            packages" PR from the pending changesets. It never publishes.
+#   verify   builds the commit and packs each @skillsregistry/* package whose
+#            package.json version is not on npm yet. Read-only permissions and
+#            no OIDC token, so an install script in the dependency tree cannot
+#            publish anything. Nothing pending (the usual case until a version
+#            PR merges) means the publish job is skipped.
+#   publish  waits for a reviewer to approve the `release` environment, then
+#            publishes the exact tarballs `verify` packed, with provenance,
+#            through npm trusted publishing (OIDC). No npm token is stored in
+#            this repository.
+#
+# Same split as cogniumhq/cognium-dev's release.yml. npm's trusted publisher
+# for each package must name this repository, the workflow file
+# `publish-sdk.yml` and the environment `release`.
+
 on:
   push:
     branches: [main]
@@ -9,14 +27,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+  contents: read
 
 jobs:
-  release:
-    name: version + publish @skillsregistry/*
+  version:
+    name: version PR @skillsregistry/*
     runs-on: [self-hosted, grace]
+    permissions:
+      contents: write
+      pull-requests: write
     # Containerised to match ci.yml. Those jobs run as root and leave
     # root-owned files in the shared runner workspace, so a bare-metal job here
     # would fail at checkout with "Permission denied" while cleaning.
@@ -45,7 +64,60 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `pnpm run version`, never `pnpm version`: `version` is also a pnpm
+      # built-in (it prints the toolchain versions and exits 0), so `pnpm
+      # version` never ran `changeset version`. The bot then committed an empty
+      # "version" commit to changeset-release/main and no changeset was ever
+      # consumed (skillsregistry #170).
+      #
+      # No `publish-script`: publishing is the `publish` job below. With no
+      # pending changesets this step does nothing.
+      #
+      # Opening the version PR also needs the repository setting
+      # Settings → Actions → General → Workflow permissions → "Allow GitHub
+      # Actions to create and approve pull requests" (and the organisation not
+      # disabling it). With it off, this step fails with "GitHub Actions is not
+      # permitted to create or approve pull requests" after pushing the branch,
+      # and the version PR has to be opened by hand from changeset-release/main.
+      - name: Create or update the version PR
+        uses: changesets/action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run version
+          pr-title: "chore: version @skillsregistry/* packages"
+          commit-message: "chore: version @skillsregistry/* packages"
+
+  verify:
+    name: verify — build, pack unpublished
+    # GitHub-hosted on purpose: npm provenance is only issued for hosted
+    # runners, and a release build must not share a persistent box.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      pending: ${{ steps.pack.outputs.pending }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+          run_install: false
+
+      # No dependency cache: a release build installs from the lockfile alone
+      # rather than restoring a cache another workflow wrote. A range, not
+      # `22`, for the same reason as ci.yml (astro needs >=22.23.4).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '^22.23.4'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -53,41 +125,61 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # Publishing needs NPM_TOKEN; opening the version PR does not. Without
-      # this the job would fail on every push to main until the token exists,
-      # and would take the release-PR flow down with it. Empty `publish-script`
-      # makes changesets do versioning only.
-      - name: Is npm publishing configured?
-        id: npm
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::NPM_TOKEN is not set - versioning only, no publish to registry.npmjs.org."
-          fi
+      - name: Entrypoints and pack check
+        run: pnpm pack:dry-run
 
-      # `pnpm run <script>`, never `pnpm <script>`, for both scripts: `version`
-      # is also a pnpm built-in (it prints the toolchain versions and exits 0),
-      # so `pnpm version` never ran `changeset version`. The bot then committed
-      # an empty "version" commit to changeset-release/main and no changeset
-      # was ever consumed (skillsregistry #170).
-      #
-      # Opening the version PR also needs the repository setting
-      # Settings → Actions → General → Workflow permissions → "Allow GitHub
-      # Actions to create and approve pull requests" (and the organisation not
-      # disabling it). With it off, this step fails with "GitHub Actions is not
-      # permitted to create or approve pull requests" after pushing the branch.
-      - name: Create Release PR or publish
-        uses: changesets/action@v2
+      # Packs only the versions npm does not have yet, in dependency order, and
+      # sets `pending` (empty when there is nothing to release).
+      - name: Pack unpublished packages
+        id: pack
+        run: node scripts/sdk-release.mjs pack "$RUNNER_TEMP/package"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.pack.outputs.pending != ''
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          publish-script: ${{ steps.npm.outputs.configured == 'true' && 'pnpm run release' || '' }}
-          version-script: pnpm run version
-          pr-title: "chore: version @skillsregistry/* packages"
-          commit-message: "chore: version @skillsregistry/* packages"
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          name: sdk-packages
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: publish to npm
+    needs: verify
+    if: needs.verify.outputs.pending != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The `release` environment should require a reviewer's approval, and
+    # npm's trusted publisher for each package names this workflow and
+    # environment.
+    environment:
+      name: release
+      url: https://www.npmjs.com/org/skillsregistry
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # Checked out for scripts/sdk-release.mjs only (plain Node, no
+      # dependencies); nothing here installs or builds the repository.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Install an npm that supports trusted publishing
+        run: npm install --global npm@11.21.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdk-packages
+          path: ${{ runner.temp }}/package
+
+      # In dependency order; skips any version already on npm, so re-running
+      # this job after a partial failure finishes the rest.
+      - name: Publish with provenance
+        run: node scripts/sdk-release.mjs publish "$RUNNER_TEMP/package"

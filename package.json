@@ -32,6 +32,9 @@
     "changeset": "changeset",
     "version": "changeset version",
     "release": "changeset publish",
+    "release:plan": "node scripts/sdk-release.mjs plan",
+    "release:pack": "node scripts/sdk-release.mjs pack",
+    "release:publish": "node scripts/sdk-release.mjs publish",
     "clean": "pnpm -r exec rm -rf dist .tsbuildinfo",
     "clean:deps": "pnpm -r exec rm -rf node_modules && rm -rf node_modules"
   },
