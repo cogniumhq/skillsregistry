@@ -181,6 +181,29 @@ The local app (`@skillsregistry/local`) and admin UI
 image — they are in the changesets `ignore` list and do not use
 changesets.
 
+### How SDK packages are published
+
+`.github/workflows/publish-sdk.yml` runs on every push to `main`:
+
+1. changesets opens or updates the "chore: version @skillsregistry/*
+   packages" PR from pending changesets.
+2. When that PR merges, the `verify` job packs every package whose
+   `package.json` version is not on npm yet (`pnpm release:plan` shows the
+   list locally).
+3. The `publish` job waits for approval of the `release` environment, then
+   publishes those tarballs with provenance through npm trusted publishing
+   (OIDC). There is no npm token in this repository.
+
+Each package's trusted publisher on npmjs.com must name repository
+`cogniumhq/skillsregistry`, workflow `publish-sdk.yml` and environment
+`release`. The `release` environment must exist with a required reviewer
+(and deployments limited to `main`); if it is missing, GitHub creates it on
+first use with no protection.
+
+Publishing no longer goes through `changeset publish`, so it creates no
+`@skillsregistry/<pkg>@<version>` git tags or GitHub releases. The
+provenance on each npm version links the commit it was built from.
+
 ## Code of conduct
 
 By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
