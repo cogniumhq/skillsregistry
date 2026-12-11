@@ -45,12 +45,12 @@
     "clean": "rm -rf dist .tsbuildinfo"
   },
   "dependencies": {
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/zod-openapi": "^1.6.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.20.5",
-    "hono": "^4.13.16",
+    "@types/node": "^22.20.7",
+    "hono": "^4.13.23",
     "typescript": "^5.6.0",
     "vitest": "^4.1.12"
   },
