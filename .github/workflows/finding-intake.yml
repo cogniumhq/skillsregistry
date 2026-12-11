@@ -17,20 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install cognium-dev
-        run: npm install -g cognium-dev@4.9.20
+      - name: Install cognium
+        run: npm install -g cognium@5.0.1
 
       - name: Scan main
         run: |
           set +e
-          cognium-dev scan . \
+          cognium scan . \
             --format json \
             --severity high \
             --category security \
             --exclude-tests \
             --output cognium-results.json
           if [ ! -f cognium-results.json ]; then
-            echo "cognium-dev did not write cognium-results.json"
+            echo "cognium did not write cognium-results.json"
             exit 1
           fi
 
