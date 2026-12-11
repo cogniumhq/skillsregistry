@@ -1,5 +1,14 @@
 # @skillsregistry/domain
 
+## 2.1.1
+
+### Patch Changes
+
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- Updated dependencies [9451949]
+  - @skillsregistry/contracts@3.0.3
+  - @skillsregistry/schema@1.2.4
+
 ## 2.1.0
 
 ### Minor Changes
