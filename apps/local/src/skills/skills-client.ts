@@ -499,6 +499,7 @@ export class SkillsClient {
 
   // ── Internals ─────────────────────────────────────────────────────────
 
+  /** Loads the newest local row whose id, slug or mothership id matches `id`, or null. */
   private async loadLocal(id: string): Promise<SkillRow | null> {
     // Match id (UUID column — cast to text so a non-UUID input doesn't
     // 22P02), slug, or a mothership id we've previously cached.
