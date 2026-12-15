@@ -244,6 +244,10 @@ export class SkillsClient {
 
     const row = await this.loadLocal(id);
     if (row !== null) {
+      // Revoked rows are not servable (matches search's BLOCKED_STATUSES).
+      if (row.status === 'revoked') {
+        throw new UpstreamError('not_found', `skill ${id} not found`);
+      }
       return { source: 'local', skill: formatSkillDetail(row) };
     }
 
