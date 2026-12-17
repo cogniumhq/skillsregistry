@@ -1,5 +1,14 @@
 # @skillsregistry/mcp
 
+## 1.2.6
+
+### Patch Changes
+
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- Updated dependencies [9451949]
+- Updated dependencies [ad26325]
+  - @skillsregistry/domain@2.2.0
+
 ## 1.2.5
 
 ### Patch Changes

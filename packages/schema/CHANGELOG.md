@@ -1,5 +1,11 @@
 # @skillsregistry/schema
 
+## 1.2.4
+
+### Patch Changes
+
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+
 ## 1.2.3
 
 ### Patch Changes
