@@ -9,7 +9,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { describe, it, expect } from 'vitest';
-import { normalizeText, textNormSha256 } from './text-fingerprint.js';
+import { isTextNormSha256, normalizeText, textNormSha256 } from './text-fingerprint.js';
 
 describe('normalizeText', () => {
   it('lowercases input', () => {
@@ -124,5 +124,31 @@ describe('textNormSha256', () => {
     const noPunct = await textNormSha256('hello world');
     const punct = await textNormSha256('hello, world!');
     expect(noPunct).not.toBe(punct);
+  });
+});
+
+describe('isTextNormSha256', () => {
+  it('accepts the output of textNormSha256', async () => {
+    expect(isTextNormSha256(await textNormSha256('x'))).toBe(true);
+  });
+
+  it.each([
+    ['uppercase hex', 'A'.repeat(64)],
+    ['63 chars', 'a'.repeat(63)],
+    ['65 chars', 'a'.repeat(65)],
+    ['non-hex chars', 'g'.repeat(64)],
+    ['empty string', ''],
+    ['trailing newline', `${'a'.repeat(64)}\n`],
+  ])('rejects %s', (_label, value) => {
+    expect(isTextNormSha256(value)).toBe(false);
+  });
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['a number', 42],
+    ['an object', { hash: 'a'.repeat(64) }],
+  ])('rejects %s', (_label, value) => {
+    expect(isTextNormSha256(value)).toBe(false);
   });
 });
