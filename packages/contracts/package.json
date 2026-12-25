@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "typescript": "^5.6.0",
     "vitest": "^4.1.12"
   },
