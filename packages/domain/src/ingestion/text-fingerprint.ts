@@ -35,3 +35,13 @@ export async function textNormSha256(text: string): Promise<string> {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
+
+const TEXT_NORM_SHA256_RE = /^[0-9a-f]{64}$/;
+
+/**
+ * True only for a string of exactly 64 lowercase hex characters, i.e. the
+ * shape `textNormSha256()` produces. Use before comparing stored/received values.
+ */
+export function isTextNormSha256(value: unknown): value is string {
+  return typeof value === 'string' && TEXT_NORM_SHA256_RE.test(value);
+}
