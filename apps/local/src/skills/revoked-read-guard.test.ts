@@ -131,11 +131,10 @@ function revokedRow(overrides: Record<string, unknown> = {}): Record<string, unk
 }
 
 describe('revoked read guard — TA-revoked-read-guard-1', () => {
-  // Known failure pinned to cogniumhq/skillsregistry#276: `getSkill` serves
-  // the revoked row 200 instead of throwing `not_found`. `it.fails` ratchets
-  // the guard — it turns green (and fails the run) the moment the guard
-  // lands, so the pin is removed then, not weakened.
-  it.fails('reads a revoked local row as not_found and never touches upstream', async () => {
+  // cogniumhq/skillsregistry#276 / #279: `getSkill` used to serve the revoked
+  // row 200 instead of throwing `not_found`. The guard landed in #284, so this
+  // is a plain test now (it was an `it.fails` ratchet pin until then).
+  it('reads a revoked local row as not_found and never touches upstream', async () => {
     const { pool } = makePoolWithRow(revokedRow());
     const upstreamGetSkill = vi.fn();
     const upstream = makeUpstream({ getSkill: upstreamGetSkill });
