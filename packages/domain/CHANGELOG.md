@@ -1,5 +1,22 @@
 # @skillsregistry/domain
 
+## 2.2.0
+
+### Minor Changes
+
+- ad26325: New policy-bucket taxonomy with a `dual-use` value for offensive-security / pentest frameworks (#105). `POLICY_BUCKETS`, `PolicyBucket` and `isPolicyBucket(value)` are exported from `@skillsregistry/domain/scoring`. Taxonomy only: no skill is assigned a bucket here (assignments belong in registry data), and trust math and status derivation are unchanged.
+- d1847ce: Add `isTextNormSha256(value)`, a type guard that is true only for the 64-char lowercase hex shape `textNormSha256()` produces. Use it before comparing a stored or received fingerprint.
+
+### Patch Changes
+
+- 2b98918: Dependency updates only (@types/node, @hono/node-server, astro and related minor/patch bumps). No API or behavior change.
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- Updated dependencies [2b98918]
+- Updated dependencies [9451949]
+- Updated dependencies [c6992c7]
+  - @skillsregistry/contracts@3.0.3
+  - @skillsregistry/schema@1.2.4
+
 ## 2.1.0
 
 ### Minor Changes

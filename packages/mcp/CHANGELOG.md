@@ -1,5 +1,17 @@
 # @skillsregistry/mcp
 
+## 1.2.6
+
+### Patch Changes
+
+- 2b98918: Dependency updates only (@types/node, @hono/node-server, astro and related minor/patch bumps). No API or behavior change.
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- Updated dependencies [2b98918]
+- Updated dependencies [9451949]
+- Updated dependencies [ad26325]
+- Updated dependencies [d1847ce]
+  - @skillsregistry/domain@2.2.0
+
 ## 1.2.5
 
 ### Patch Changes
