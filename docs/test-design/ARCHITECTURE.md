@@ -58,6 +58,7 @@ Cross-plane: the gateway and other hosted clients call mothership search/trust v
 |----------|------|------|-------|
 | P0 | Upstream error → HTTP mapping (local proxy) | Wrong status leaks auth semantics or hides budget exhaustion | L2 — done (`upstream-error-http-map`, 5) |
 | P0 | Search camelCase vs legacy snake (X6 drift) | Silent filter drop | L1 exists; add L2 route body test |
-| P0 | Revocation delta apply (pulled events never applied locally) | Mothership-revoked skill stays servable locally | L2 — **this run** (`revocation-delta-apply`, 5 + L3 blueprint); pull exists in `UpstreamClient`, poll scaffold + apply SQL still outstanding |
+| P0 | Revocation delta apply (pulled events never applied locally) | Mothership-revoked skill stays servable locally | L2 — done (`revocation-delta-apply`, 5 + L3 blueprint); pull exists in `UpstreamClient`, poll scaffold + apply SQL still outstanding |
+| P0 | Revoked read guard (revoked rows served on direct reads) | Read/search divergence: search excludes `revoked` but `getSkill` serves it 200 on all surfaces | L2 — done (`revoked-read-guard`, 4 + L3 blueprint); guard landed in #284, TA-1 is a plain test |
 | P1 | Tenant header oracle on search body | Cross-tenant existence leak | Covered in the hosted registry; port key cases to local public routes |
 | P2 | Migration publish + sandbox contract exit 90 | L3 sandbox mis-provision | L2 `sandbox_contract_violated` mapping; L3 needs staging |
