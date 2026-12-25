@@ -50,7 +50,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && hashFiles('cognium-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: cognium-results.sarif
           category: cognium
