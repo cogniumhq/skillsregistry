@@ -753,6 +753,77 @@ describe('GET /v1/search (T-2.11c)', () => {
     expect(search.mock.calls.at(-1)![1]).toMatchObject({ portable: false });
   });
 
+  // #293 — the trust floor must reach the service, never be dropped silently.
+  it('parses ?minTrust across the inclusive 0..1 range', async () => {
+    for (const [raw, value] of [
+      ['0', 0],
+      ['1', 1],
+      ['0.9', 0.9],
+      ['.5', 0.5],
+      ['1e-3', 0.001],
+    ] as const) {
+      const search = vi.fn().mockResolvedValue(makeWireResponse());
+      const services = { searchService: { search } } as unknown as AppServices;
+      const app = createApp(buildConfig(), fakePool(), services);
+      const res = await app.request(`/v1/search?q=hi&minTrust=${raw}`);
+      expect(res.status, raw).toBe(200);
+      expect(search.mock.calls[0]![1].minTrust, raw).toBe(value);
+    }
+  });
+
+  it('parses ?allowVulnerable as boolean (true|false|1|0)', async () => {
+    for (const [raw, value] of [
+      ['true', true],
+      ['1', true],
+      ['false', false],
+      ['0', false],
+    ] as const) {
+      const search = vi.fn().mockResolvedValue(makeWireResponse());
+      const services = { searchService: { search } } as unknown as AppServices;
+      const app = createApp(buildConfig(), fakePool(), services);
+      const res = await app.request(`/v1/search?q=hi&allowVulnerable=${raw}`);
+      expect(res.status, raw).toBe(200);
+      expect(search.mock.calls[0]![1].allowVulnerable, raw).toBe(value);
+    }
+  });
+
+  it('leaves minTrust + allowVulnerable out of the options when absent', async () => {
+    const search = vi.fn().mockResolvedValue(makeWireResponse());
+    const services = { searchService: { search } } as unknown as AppServices;
+    const app = createApp(buildConfig(), fakePool(), services);
+    await app.request('/v1/search?q=hi&appetite=strict');
+    expect(search.mock.calls[0]![1]).toEqual({ tenantId: 'local', appetite: 'strict' });
+  });
+
+  it('rejects malformed or out-of-range minTrust with 400 bad_request', async () => {
+    // '' and '%20' matter: `Number('')` is 0, which would remove the floor.
+    for (const raw of ['', '%20', 'abc', 'NaN', 'Infinity', '-0.1', '1.01', '2', '0x1', '0.5abc', '0,9']) {
+      const search = vi.fn();
+      const services = { searchService: { search } } as unknown as AppServices;
+      const app = createApp(buildConfig(), fakePool(), services);
+      const res = await app.request(`/v1/search?q=hi&minTrust=${raw}`);
+      expect(res.status, `minTrust='${raw}'`).toBe(400);
+      expect(await res.json()).toEqual({
+        error: { code: 'bad_request', message: 'minTrust must be a number between 0 and 1' },
+      });
+      expect(search).not.toHaveBeenCalled();
+    }
+  });
+
+  it('rejects an unknown or empty allowVulnerable with 400 bad_request', async () => {
+    for (const raw of ['', '%20', 'maybe', 'TRUE', 'no', '2', 'null']) {
+      const search = vi.fn();
+      const services = { searchService: { search } } as unknown as AppServices;
+      const app = createApp(buildConfig(), fakePool(), services);
+      const res = await app.request(`/v1/search?q=hi&allowVulnerable=${raw}`);
+      expect(res.status, `allowVulnerable='${raw}'`).toBe(400);
+      expect(await res.json()).toEqual({
+        error: { code: 'bad_request', message: 'allowVulnerable must be true|false|1|0' },
+      });
+      expect(search).not.toHaveBeenCalled();
+    }
+  });
+
   it('rejects missing q with 400 bad_request', async () => {
     const search = vi.fn();
     const services = { searchService: { search } } as unknown as AppServices;

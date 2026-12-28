@@ -212,6 +212,7 @@ request across deployments:
 | Search verb | `GET /v1/search?q=…` | `POST /v1/search` (JSON body) |
 | Search query field | `q` (query param) | `query` (**required**, body) |
 | Search tenant | `X-Tenant-Id` header (optional) | `tenantId` (**required**, body) |
+| Search trust floor | `minTrust` (0..1), `allowVulnerable` (`true`/`false`) query params | `minTrust`, `allowVulnerable` (body) |
 | Hits array | `.skills[]` | `.results[]` |
 
 Both deployments answer `GET /health` and `GET /v1/health`, so liveness probes
@@ -228,6 +229,15 @@ curl -s 'http://localhost:3000/v1/search?q=kubernetes%20mcp&limit=2' | jq '.skil
 curl -s -X POST https://api.skillsregistry.net/v1/search \
   -H 'content-type: application/json' \
   -d '{"query":"kubernetes mcp","tenantId":"public","limit":2}' | jq '.results'
+```
+
+`appetite` sets the default trust floor for a local search. `minTrust` and
+`allowVulnerable` each override their part of it; a malformed or out-of-range
+value is a `400 bad_request`. The MCP `search_skills` tool takes the same two
+arguments (as a JSON number and boolean).
+
+```bash
+curl -s 'http://localhost:3000/v1/search?q=kubernetes%20mcp&minTrust=0.9&allowVulnerable=false' | jq '.skills'
 ```
 
 Aligning the search request/response shapes (a `POST /v1/search` alias on the

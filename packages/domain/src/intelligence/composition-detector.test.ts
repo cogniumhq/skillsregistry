@@ -115,6 +115,30 @@ describe('CompositionDetector — positive detection', () => {
   });
 });
 
+describe('CompositionDetector — trust floor (#293)', () => {
+  it('applies minTrustScore + allowVulnerable to every part search', async () => {
+    const provider = stubProvider({});
+    const detector = new CompositionDetector({
+      llm: stubLlm(JSON.stringify({ is_composition: true, parts: ['a', 'b'] })),
+      provider,
+      embedFn: embedZero,
+      circuitBreaker: new CircuitBreaker(),
+    });
+
+    await detector.detect('q', [], { tenantId: 't', minTrustScore: 0.9, allowVulnerable: false });
+    const calls = vi.mocked(provider.search).mock.calls;
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call[2]).toEqual({
+        tenantId: 't',
+        contentSafetyRequired: true,
+        minTrustScore: 0.9,
+        allowVulnerable: false,
+      });
+    }
+  });
+});
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Negative detection
 // ──────────────────────────────────────────────────────────────────────────────

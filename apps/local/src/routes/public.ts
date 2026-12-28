@@ -48,6 +48,9 @@ const VISIBILITY_VALUES: readonly SkillVisibility[] = [
   'unlisted',
 ];
 
+/** Plain decimal, optional exponent. Keeps '', ' ' and '0x1' away from `Number()`. */
+const DECIMAL = /^\d*\.?\d+(e[+-]?\d+)?$/i;
+
 /**
  * Build the public sub-app. `services` is captured in handler closures.
  */
@@ -120,6 +123,44 @@ export function createPublicRoutes(services: AppServices): Hono {
         );
       }
       opts.appetite = appetiteRaw as AppetiteQuery;
+    }
+
+    // #293: unlike the optional filters below, an empty trust-floor value is
+    // an error. Ignoring it would answer under a looser floor than asked for.
+    const minTrustRaw = c.req.query('minTrust');
+    if (minTrustRaw !== undefined) {
+      const parsed = DECIMAL.test(minTrustRaw) ? Number(minTrustRaw) : NaN;
+      if (!(parsed >= 0 && parsed <= 1)) {
+        return c.json(
+          {
+            error: {
+              code: 'bad_request' as const,
+              message: 'minTrust must be a number between 0 and 1',
+            },
+          },
+          400,
+        );
+      }
+      opts.minTrust = parsed;
+    }
+
+    const allowVulnerableRaw = c.req.query('allowVulnerable');
+    if (allowVulnerableRaw !== undefined) {
+      if (allowVulnerableRaw === 'true' || allowVulnerableRaw === '1') {
+        opts.allowVulnerable = true;
+      } else if (allowVulnerableRaw === 'false' || allowVulnerableRaw === '0') {
+        opts.allowVulnerable = false;
+      } else {
+        return c.json(
+          {
+            error: {
+              code: 'bad_request' as const,
+              message: 'allowVulnerable must be true|false|1|0',
+            },
+          },
+          400,
+        );
+      }
     }
 
     const tagsRaw = c.req.query('tags');
