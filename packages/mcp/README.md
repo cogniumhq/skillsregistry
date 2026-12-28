@@ -14,7 +14,8 @@ Part of the [SkillsRegistry SDK][sdk]. Consumed by both the
   dispatch. Returns `{ kind: 'json' | 'accepted' | 'error' }` so you
   wrap it in any HTTP framework.
 - Five v1 read-only tools with input schemas:
-  - `search_skills` — natural-language skill discovery.
+  - `search_skills` — natural-language skill discovery. `minTrust` (0..1)
+    and `allowVulnerable` override the trust floor set by `appetite`.
   - `get_skill` — single skill lookup by slug.
   - `list_leaderboard` — five leaderboards behind one `kind` arg.
   - `get_trust_breakdown` — trust slice of a skill.

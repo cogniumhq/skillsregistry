@@ -10,11 +10,12 @@ import type {
   ToolResult,
 } from '../types.js';
 import { JSONRPC_INVALID_PARAMS, McpError } from '../errors.js';
-import { APPETITES } from '@skillsregistry/domain/types';
+import { APPETITES, SKILL_VISIBILITIES } from '@skillsregistry/domain/types';
 import {
   asRecord,
   clampLimit,
   optBool,
+  optNumberInRange,
   optString,
   optStringArray,
   reqString,
@@ -46,13 +47,28 @@ async function handler(args: unknown, ctx: ToolContext): Promise<ToolResult> {
     );
   }
 
+  // #293: same treatment for visibility — an unknown band is an error, not a
+  // value to hand to the provider.
+  const visibilityRaw = optString(rec, 'visibility');
+  if (
+    visibilityRaw !== undefined &&
+    !(SKILL_VISIBILITIES as readonly string[]).includes(visibilityRaw)
+  ) {
+    throw new McpError(
+      JSONRPC_INVALID_PARAMS,
+      `Unknown visibility: '${visibilityRaw}'. Expected one of: ${SKILL_VISIBILITIES.join(', ')}.`,
+    );
+  }
+
   const findOptions: FindSkillOptions = {
     limit,
     appetite: appetiteRaw as Appetite | undefined,
+    minTrust: optNumberInRange(rec, 'minTrust', 0, 1),
+    allowVulnerable: optBool(rec, 'allowVulnerable'),
     tags: optStringArray(rec, 'tags'),
     category: optString(rec, 'category'),
     runtimeEnv: runtimeEnv ? [runtimeEnv] : undefined,
-    visibility: optString(rec, 'visibility') as FindSkillOptions['visibility'],
+    visibility: visibilityRaw as FindSkillOptions['visibility'],
     portable: optBool(rec, 'portable'),
   };
 
@@ -81,13 +97,24 @@ export const searchSkillsTool: ToolDefinition = {
         description:
           'Risk appetite — trust-score floor applied to results: "strict" (≥0.85) | "cautious" (≥0.7) | "balanced" (≥0.5, default) | "adventurous" (≥0.2).',
       },
+      minTrust: {
+        type: 'number',
+        minimum: 0,
+        maximum: 1,
+        description: 'Hard trust-score floor (0..1). Overrides the appetite floor when set.',
+      },
+      allowVulnerable: {
+        type: 'boolean',
+        description:
+          'Whether to include skills with status vulnerable or contains-vulnerable. Overrides the appetite default when set (strict, cautious: false; balanced, adventurous: true).',
+      },
       tags: { type: 'array', items: { type: 'string' } },
       category: { type: 'string' },
       runtimeEnv: {
         type: 'string',
         description: 'Runtime: "api" | "vm" | "llm" | "agent".',
       },
-      visibility: { type: 'string' },
+      visibility: { type: 'string', enum: [...SKILL_VISIBILITIES] },
       portable: { type: 'boolean' },
     },
     required: ['query'],

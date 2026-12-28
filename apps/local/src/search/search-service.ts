@@ -52,6 +52,10 @@ export interface SearchOptions {
   tenantId: string;
   /** Optional risk appetite; defaults to `SEARCH_DEFAULT_APPETITE`. */
   appetite?: Appetite;
+  /** Hard trust-score floor (0..1). Overrides the appetite floor when set. */
+  minTrust?: number;
+  /** Include vulnerable skills. Overrides the appetite default when set. */
+  allowVulnerable?: boolean;
   /** Result cap (1..50). Defaults to 10. */
   limit?: number;
   /** Tag filter. */
@@ -127,6 +131,8 @@ export class SearchService {
     const gateOptions: FindSkillOptions = {
       limit: options.limit,
       appetite: options.appetite,
+      minTrust: options.minTrust,
+      allowVulnerable: options.allowVulnerable,
       tags: options.tags,
       category: options.category,
       runtimeEnv: options.runtimeEnv,

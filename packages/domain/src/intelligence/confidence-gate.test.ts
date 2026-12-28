@@ -678,6 +678,93 @@ describe('ConfidenceGate — cross-source dedup by repository', () => {
   });
 });
 
+// ──────────────────────────────────────────────────────────────────────────────
+// #293 — a request with its own trust floor must not be answered from (or
+// write into) the entry cached for the plain appetite.
+// ──────────────────────────────────────────────────────────────────────────────
+
+describe('ConfidenceGate — trust-floor overrides in the cache key', () => {
+  /** Working in-memory cache keyed exactly by the three port arguments. */
+  function memoryCache(): SearchCachePort {
+    const store = new Map<string, FindSkillResponse>();
+    const key = (...parts: string[]) => JSON.stringify(parts);
+    return {
+      get: async (q, t, a) => store.get(key(q, t, a)) ?? null,
+      set: async (q, t, a, response) => {
+        store.set(key(q, t, a), response);
+      },
+    };
+  }
+
+  /** Reports whether each call reached the provider or was answered from cache. */
+  function cachedSearch() {
+    const { gate, provider } = makeGate(fakeResult([]), {
+      cache: memoryCache(),
+      deepSearchEnabled: false,
+    });
+    const providerSearch = vi.mocked(provider.search);
+    return async (options: Parameters<ConfidenceGate['findSkill']>[2]) => {
+      const before = providerSearch.mock.calls.length;
+      const after = makeAfterResponse();
+      await gate.findSkill('q', 't', options, after);
+      await Promise.all(after.tasks.map((t) => t()));
+      return providerSearch.mock.calls.length > before ? 'searched' : 'cached';
+    };
+  }
+
+  it('runs a fresh search for each distinct trust floor', async () => {
+    const search = cachedSearch();
+    for (const options of [
+      {},
+      { minTrust: 0.9 },
+      { minTrust: 0 },
+      { allowVulnerable: false },
+      { allowVulnerable: true },
+      { minTrust: 0.9, allowVulnerable: false },
+    ]) {
+      expect(await search(options), JSON.stringify(options)).toBe('searched');
+    }
+  });
+
+  it('still serves a repeat of the same trust floor from the cache', async () => {
+    const search = cachedSearch();
+    await search({ minTrust: 0.9, allowVulnerable: false });
+    expect(await search({ minTrust: 0.9, allowVulnerable: false })).toBe('cached');
+  });
+
+  it('keeps the plain appetite as the key when no override is set', async () => {
+    const { gate, cache } = makeGate(fakeResult([]));
+    const after = makeAfterResponse();
+    await gate.findSkill('q', 't', { appetite: 'strict' }, after);
+    await Promise.all(after.tasks.map((t) => t()));
+    expect(vi.mocked(cache.get).mock.calls[0]).toEqual(['q', 't', 'strict']);
+    expect(vi.mocked(cache.set).mock.calls[0]!.slice(0, 3)).toEqual(['q', 't', 'strict']);
+  });
+});
+
+describe('ConfidenceGate — trust-floor overrides in composition search', () => {
+  async function detectFilters(options: Parameters<ConfidenceGate['findSkill']>[2]) {
+    const compositionDetector = makeComposition();
+    const detect = vi.spyOn(compositionDetector, 'detect');
+    const { gate } = makeGate(fakeResult([]), { compositionDetector });
+    await gate.findSkill('q', 't', options, makeAfterResponse());
+    expect(detect).toHaveBeenCalledTimes(1);
+    return detect.mock.calls[0]![2];
+  }
+
+  it('hands explicit overrides to the composition detector', async () => {
+    expect(await detectFilters({ minTrust: 0.9, allowVulnerable: false })).toEqual({
+      tenantId: 't',
+      minTrustScore: 0.9,
+      allowVulnerable: false,
+    });
+  });
+
+  it('leaves the detector filters unchanged when no override is set', async () => {
+    expect(await detectFilters({ appetite: 'strict' })).toEqual({ tenantId: 't' });
+  });
+});
+
 describe('ConfidenceGate — facet filters (sr#30)', () => {
   it('threads categories + domains from FindSkillOptions into SearchFilters unchanged', async () => {
     const { gate, provider } = makeGate(fakeResult([]));
