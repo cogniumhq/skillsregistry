@@ -13,6 +13,10 @@
 // exactly as returned to the caller. Providers own TTL, eviction, and
 // serialization.
 //
+// `appetite` is an opaque key part, not always a bare `Appetite`: the gate
+// appends explicit `minTrust` / `allowVulnerable` overrides to it
+// (e.g. `balanced+minTrust=0.9`). Use it verbatim; do not parse or validate.
+//
 // `tier` on `set()` gives providers a lever if they want cheaper hot paths
 // to live longer (T1 hits are fast + cheap; T3 hits are expensive to
 // recompute). It's advisory; not part of the cache key.

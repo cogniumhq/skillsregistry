@@ -38,6 +38,24 @@ export function optBool(rec: Record<string, unknown>, key: string): boolean | un
   return v;
 }
 
+export function optNumberInRange(
+  rec: Record<string, unknown>,
+  key: string,
+  min: number,
+  max: number,
+): number | undefined {
+  const v = rec[key];
+  if (v === undefined || v === null) return undefined;
+  // Written so NaN fails the check.
+  if (typeof v !== 'number' || !(v >= min && v <= max)) {
+    throw new McpError(
+      JSONRPC_INVALID_PARAMS,
+      `'${key}' must be a number between ${min} and ${max}`,
+    );
+  }
+  return v;
+}
+
 export function optStringArray(
   rec: Record<string, unknown>,
   key: string,

@@ -207,6 +207,67 @@ describe('search_skills — options passthrough', () => {
     expect(props.appetite!.enum).toEqual(['strict', 'cautious', 'balanced', 'adventurous']);
   });
 
+  // #293 — trust floor + visibility.
+  it('forwards minTrust at both ends of the range and both allowVulnerable values', async () => {
+    for (const [minTrust, allowVulnerable] of [[0, true], [1, false]] as const) {
+      const { search, calls } = stubSearch();
+      await searchSkillsTool.handler({ query: 'x', minTrust, allowVulnerable }, makeCtx(search));
+      expect(calls[0]!.options).toMatchObject({ minTrust, allowVulnerable });
+    }
+  });
+
+  it('leaves minTrust + allowVulnerable undefined when absent', async () => {
+    const { search, calls } = stubSearch();
+    await searchSkillsTool.handler({ query: 'x' }, makeCtx(search));
+    const opts = calls[0]!.options as { minTrust?: number; allowVulnerable?: boolean };
+    expect(opts.minTrust).toBeUndefined();
+    expect(opts.allowVulnerable).toBeUndefined();
+  });
+
+  it('rejects a minTrust that is not a number in 0..1', async () => {
+    for (const minTrust of [-0.1, 1.01, NaN, Infinity, '0.9', '', true, [0.9]]) {
+      const { search } = stubSearch();
+      await expect(
+        searchSkillsTool.handler({ query: 'x', minTrust }, makeCtx(search)),
+        String(minTrust),
+      ).rejects.toMatchObject({ code: JSONRPC_INVALID_PARAMS });
+      expect(search.findSkill).not.toHaveBeenCalled();
+    }
+  });
+
+  it('rejects a non-boolean allowVulnerable', async () => {
+    for (const allowVulnerable of ['false', '', 0, 1]) {
+      const { search } = stubSearch();
+      await expect(
+        searchSkillsTool.handler({ query: 'x', allowVulnerable }, makeCtx(search)),
+        String(allowVulnerable),
+      ).rejects.toMatchObject({ code: JSONRPC_INVALID_PARAMS });
+      expect(search.findSkill).not.toHaveBeenCalled();
+    }
+  });
+
+  const BANDS = ['public', 'private', 'tenant_private', 'tenant_internal', 'unlisted'];
+
+  it('forwards every domain visibility band and rejects an empty one', async () => {
+    for (const visibility of BANDS) {
+      const { search, calls } = stubSearch();
+      await searchSkillsTool.handler({ query: 'x', visibility }, makeCtx(search));
+      expect(calls[0]!.options).toMatchObject({ visibility });
+    }
+    const { search } = stubSearch();
+    await expect(
+      searchSkillsTool.handler({ query: 'x', visibility: '' }, makeCtx(search)),
+    ).rejects.toMatchObject({ code: JSONRPC_INVALID_PARAMS });
+    expect(search.findSkill).not.toHaveBeenCalled();
+  });
+
+  it('declares minTrust, allowVulnerable and the visibility bands in the tool schema', () => {
+    const props = searchSkillsTool.inputSchema.properties as Record<string, Record<string, unknown>>;
+    expect(props.minTrust).toMatchObject({ type: 'number', minimum: 0, maximum: 1 });
+    expect(props.allowVulnerable).toMatchObject({ type: 'boolean' });
+    expect(props.visibility).toMatchObject({ type: 'string', enum: BANDS });
+  });
+
   it('passes tenantId + trimmed query to findSkill', async () => {
     const { search, calls } = stubSearch();
     await searchSkillsTool.handler(
