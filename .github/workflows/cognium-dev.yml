@@ -33,7 +33,7 @@ jobs:
       # Checkout only — no pnpm install — so node_modules is not present.
       # cognium.config.json further excludes node_modules / dist / coverage
       # and includes only apps/local/src + packages/*/src (+ admin UI src).
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
