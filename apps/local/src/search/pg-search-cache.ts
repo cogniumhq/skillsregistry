@@ -9,8 +9,8 @@
 //
 // Key format:  `search:v1:<tenantId>:<appetite>:<sha256(query)>`
 //
-// `<appetite>` carries any explicit trust-floor override, as appended by the
-// gate (e.g. `balanced+minTrust=0.9+allowVulnerable=false`).
+// `<appetite>` carries every other option that changes the result, as appended
+// by the gate (e.g. `balanced+minTrust=0.9+limit=50`).
 //
 // The sha256 of the (trimmed, lowercased) query keeps keys bounded even for
 // very long inputs. `v1` prefixes the schema so a future breaking change to
