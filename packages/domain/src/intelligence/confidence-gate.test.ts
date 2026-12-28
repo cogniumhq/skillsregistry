@@ -757,6 +757,19 @@ describe('ConfidenceGate — options in the cache key', () => {
     }
   });
 
+  it('keeps the key short for long filters, without mixing them up', async () => {
+    const search = cachedSearch();
+    const tags = Array.from({ length: 5000 }, (_, i) => `tag-${i}`);
+    expect(await search({ tags })).toBe('searched');
+    expect(await search({ tags: tags.slice(1) })).toBe('searched');
+    expect(await search({ tags, limit: 1 })).toBe('searched');
+    expect(await search({ tags: [...tags].reverse() })).toBe('cached');
+
+    const { gate, cache } = makeGate(fakeResult([]));
+    await gate.findSkill('q', 't', { tags }, makeAfterResponse());
+    expect(vi.mocked(cache.get).mock.calls[0]![2]).toMatch(/^balanced\+sha256=[0-9a-f]{64}$/);
+  });
+
   it('shares an entry between requests that must have the same result', async () => {
     const search = cachedSearch();
     await search({ tags: ['a', 'b'] });

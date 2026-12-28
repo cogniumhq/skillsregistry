@@ -105,6 +105,9 @@ export interface ConfidenceGateOptions {
   nameBoostWeight?: number;
 }
 
+/** Longer option parts go into the cache key as a hash: stores limit the key length. */
+const MAX_PLAIN_KEY_OPTIONS = 100;
+
 /** `limit` when the caller sends none. */
 const DEFAULT_LIMIT = 10;
 
@@ -118,11 +121,11 @@ const DEFAULT_LIMIT = 10;
  * it has a place in the key. Values are written as JSON, so none can imitate
  * another option, and lists are sorted, because their order does not matter.
  */
-function appetiteCacheKey(
+async function appetiteCacheKey(
   appetite: Appetite,
   limit: number,
   options: FindSkillOptions
-): string {
+): Promise<string> {
   const parts: Record<
     Exclude<keyof FindSkillOptions, 'appetite'>,
     string | number | boolean | string[] | undefined
@@ -138,12 +141,15 @@ function appetiteCacheKey(
     visibility: options.visibility,
     portable: options.portable,
   };
-  let key: string = appetite;
+  let key = '';
   for (const [name, value] of Object.entries(parts)) {
     if (value === undefined) continue;
     key += `+${name}=${JSON.stringify(Array.isArray(value) ? [...value].sort() : value)}`;
   }
-  return key;
+  if (key.length <= MAX_PLAIN_KEY_OPTIONS) return appetite + key;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${appetite}+sha256=${hex}`;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -229,7 +235,7 @@ export class ConfidenceGate {
     const limit = options.limit ?? DEFAULT_LIMIT;
 
     // ── 1. Cache Check ──
-    const cacheAppetite = appetiteCacheKey(appetite, limit, options);
+    const cacheAppetite = await appetiteCacheKey(appetite, limit, options);
     const cached = await this.cache.get(query, tenantId, cacheAppetite);
     if (cached) {
       cached.meta.latencyMs = Date.now() - startTime;
