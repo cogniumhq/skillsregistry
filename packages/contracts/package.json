@@ -45,7 +45,7 @@
     "clean": "rm -rf dist .tsbuildinfo"
   },
   "dependencies": {
-    "@hono/zod-openapi": "^1.6.4",
+    "@hono/zod-openapi": "^1.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
