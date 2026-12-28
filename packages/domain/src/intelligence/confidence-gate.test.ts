@@ -679,11 +679,11 @@ describe('ConfidenceGate — cross-source dedup by repository', () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
-// #293 — a request with its own trust floor must not be answered from (or
-// write into) the entry cached for the plain appetite.
+// #293, #296 — a request with its own trust floor, limit or filters must not
+// be answered from (or write into) the entry cached for the plain appetite.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('ConfidenceGate — trust-floor overrides in the cache key', () => {
+describe('ConfidenceGate — options in the cache key', () => {
   /** Working in-memory cache keyed exactly by the three port arguments. */
   function memoryCache(): SearchCachePort {
     const store = new Map<string, FindSkillResponse>();
@@ -730,6 +730,52 @@ describe('ConfidenceGate — trust-floor overrides in the cache key', () => {
     const search = cachedSearch();
     await search({ minTrust: 0.9, allowVulnerable: false });
     expect(await search({ minTrust: 0.9, allowVulnerable: false })).toBe('cached');
+  });
+
+  it('runs a fresh search for each distinct limit and filter (#296)', async () => {
+    const search = cachedSearch();
+    for (const options of [
+      {},
+      { limit: 1 },
+      { limit: 50 },
+      { tags: ['a'] },
+      { tags: ['a', 'b'] },
+      { tags: ['a","b'] },
+      { tags: [] },
+      { category: 'a' },
+      { category: 'a+limit=1' },
+      { category: '\ud800' },
+      { categories: ['a'] },
+      { domains: ['a'] },
+      { runtimeEnv: ['api'] },
+      { visibility: 'public' as const },
+      { visibility: 'tenant_private' as const },
+      { portable: true },
+      { portable: false },
+    ]) {
+      expect(await search(options), JSON.stringify(options)).toBe('searched');
+    }
+  });
+
+  it('keeps the key short for long filters, without mixing them up', async () => {
+    const search = cachedSearch();
+    const tags = Array.from({ length: 5000 }, (_, i) => `tag-${i}`);
+    expect(await search({ tags })).toBe('searched');
+    expect(await search({ tags: tags.slice(1) })).toBe('searched');
+    expect(await search({ tags, limit: 1 })).toBe('searched');
+    expect(await search({ tags: [...tags].reverse() })).toBe('cached');
+
+    const { gate, cache } = makeGate(fakeResult([]));
+    await gate.findSkill('q', 't', { tags }, makeAfterResponse());
+    expect(vi.mocked(cache.get).mock.calls[0]![2]).toMatch(/^balanced\+sha256=[0-9a-f]{64}$/);
+  });
+
+  it('shares an entry between requests that must have the same result', async () => {
+    const search = cachedSearch();
+    await search({ tags: ['a', 'b'] });
+    expect(await search({ tags: ['b', 'a'] })).toBe('cached');
+    await search({});
+    expect(await search({ limit: 10 })).toBe('cached');
   });
 
   it('keeps the plain appetite as the key when no override is set', async () => {

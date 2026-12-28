@@ -7,10 +7,11 @@
 // (query, tenantId, appetite) key the entry; the value is the full
 // `FindSkillResponse` blob serialized as JSON.
 //
-// Key format:  `search:v1:<tenantId>:<appetite>:<sha256(query)>`
+// Key format:  `search:v2:<tenantId>:<appetite>:<sha256(query)>`
 //
-// `<appetite>` carries any explicit trust-floor override, as appended by the
-// gate (e.g. `balanced+minTrust=0.9+allowVulnerable=false`).
+// `<appetite>` carries every other option that changes the result, as appended
+// by the gate (e.g. `balanced+minTrust=0.9+limit=50`).
+// v2: entries of v1 can hold the answer to another limit or other filters (#296).
 //
 // The sha256 of the (trimmed, lowercased) query keeps keys bounded even for
 // very long inputs. `v1` prefixes the schema so a future breaking change to
@@ -123,5 +124,5 @@ export function cacheKey(
 ): string {
   const normalized = query.trim().toLowerCase();
   const hash = createHash('sha256').update(normalized, 'utf8').digest('hex');
-  return `search:v1:${tenantId}:${appetite}:${hash}`;
+  return `search:v2:${tenantId}:${appetite}:${hash}`;
 }

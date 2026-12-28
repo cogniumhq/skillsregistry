@@ -105,23 +105,51 @@ export interface ConfidenceGateOptions {
   nameBoostWeight?: number;
 }
 
+/** Longer option parts go into the cache key as a hash: stores limit the key length. */
+const MAX_PLAIN_KEY_OPTIONS = 100;
+
+/** `limit` when the caller sends none. */
+const DEFAULT_LIMIT = 10;
+
 /**
- * The `appetite` part of the response-cache key. Explicit trust-floor
- * overrides change which skills may be returned, so they get their own
- * entries (#293); without them the key is the plain appetite. Folding them
- * into this argument keeps every `SearchCachePort` implementation correct
- * without an interface change.
+ * The `appetite` part of the response-cache key. Every option that can change
+ * the result gets a part of its own (#293, #296); a request with only defaults
+ * keeps the plain appetite. Folding them into this argument keeps every
+ * `SearchCachePort` implementation correct without an interface change.
+ *
+ * The record type makes a new `FindSkillOptions` field a compile error here until
+ * it has a place in the key. Values are written as JSON, so none can imitate
+ * another option, and lists are sorted, because their order does not matter.
  */
-function appetiteCacheKey(
+async function appetiteCacheKey(
   appetite: Appetite,
-  { minTrust, allowVulnerable }: FindSkillOptions
-): string {
-  let key: string = appetite;
-  if (minTrust !== undefined) key += `+minTrust=${minTrust}`;
-  if (allowVulnerable !== undefined) {
-    key += `+allowVulnerable=${allowVulnerable}`;
+  limit: number,
+  options: FindSkillOptions
+): Promise<string> {
+  const parts: Record<
+    Exclude<keyof FindSkillOptions, 'appetite'>,
+    string | number | boolean | string[] | undefined
+  > = {
+    minTrust: options.minTrust,
+    allowVulnerable: options.allowVulnerable,
+    limit: limit === DEFAULT_LIMIT ? undefined : limit,
+    tags: options.tags,
+    category: options.category,
+    categories: options.categories,
+    domains: options.domains,
+    runtimeEnv: options.runtimeEnv,
+    visibility: options.visibility,
+    portable: options.portable,
+  };
+  let key = '';
+  for (const [name, value] of Object.entries(parts)) {
+    if (value === undefined) continue;
+    key += `+${name}=${JSON.stringify(Array.isArray(value) ? [...value].sort() : value)}`;
   }
-  return key;
+  if (key.length <= MAX_PLAIN_KEY_OPTIONS) return appetite + key;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${appetite}+sha256=${hex}`;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -204,10 +232,10 @@ export class ConfidenceGate {
     const startTime = Date.now();
 
     const appetite = options.appetite ?? this.defaultAppetite;
-    const limit = options.limit ?? 10;
+    const limit = options.limit ?? DEFAULT_LIMIT;
 
     // ── 1. Cache Check ──
-    const cacheAppetite = appetiteCacheKey(appetite, options);
+    const cacheAppetite = await appetiteCacheKey(appetite, limit, options);
     const cached = await this.cache.get(query, tenantId, cacheAppetite);
     if (cached) {
       cached.meta.latencyMs = Date.now() - startTime;
