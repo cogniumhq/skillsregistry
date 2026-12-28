@@ -55,7 +55,7 @@ describe('cacheKey', () => {
   });
 
   it('uses the v1 prefix', () => {
-    expect(cacheKey('hi', 'a', 'b').startsWith('search:v1:a:b:')).toBe(true);
+    expect(cacheKey('hi', 'a', 'b').startsWith('search:v2:a:b:')).toBe(true);
   });
 });
 
