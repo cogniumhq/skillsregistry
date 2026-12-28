@@ -113,6 +113,19 @@ export type SkillVisibility =
   | 'tenant_internal'
   | 'unlisted';
 
+/**
+ * Runtime list of the `SkillVisibility` vocabulary, for input validation at
+ * the edges. Keep in lockstep with the type above and `SkillVisibilitySchema`
+ * in `@skillsregistry/contracts`.
+ */
+export const SKILL_VISIBILITIES: readonly SkillVisibility[] = [
+  'public',
+  'private',
+  'tenant_private',
+  'tenant_internal',
+  'unlisted',
+];
+
 export interface SearchFilters {
   tenantId: string;
   tags?: string[];

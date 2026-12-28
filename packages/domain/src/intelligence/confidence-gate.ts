@@ -105,6 +105,25 @@ export interface ConfidenceGateOptions {
   nameBoostWeight?: number;
 }
 
+/**
+ * The `appetite` part of the response-cache key. Explicit trust-floor
+ * overrides change which skills may be returned, so they get their own
+ * entries (#293); without them the key is the plain appetite. Folding them
+ * into this argument keeps every `SearchCachePort` implementation correct
+ * without an interface change.
+ */
+function appetiteCacheKey(
+  appetite: Appetite,
+  { minTrust, allowVulnerable }: FindSkillOptions
+): string {
+  let key: string = appetite;
+  if (minTrust !== undefined) key += `+minTrust=${minTrust}`;
+  if (allowVulnerable !== undefined) {
+    key += `+allowVulnerable=${allowVulnerable}`;
+  }
+  return key;
+}
+
 // ──────────────────────────────────────────────────────────────────────────────
 // ConfidenceGate
 // ──────────────────────────────────────────────────────────────────────────────
@@ -188,7 +207,8 @@ export class ConfidenceGate {
     const limit = options.limit ?? 10;
 
     // ── 1. Cache Check ──
-    const cached = await this.cache.get(query, tenantId, appetite);
+    const cacheAppetite = appetiteCacheKey(appetite, options);
+    const cached = await this.cache.get(query, tenantId, cacheAppetite);
     if (cached) {
       cached.meta.latencyMs = Date.now() - startTime;
       return cached;
@@ -302,6 +322,7 @@ export class ConfidenceGate {
           searchResult,
           filters,
           tenantId,
+          options,
           startTime,
           reranked
         );
@@ -339,7 +360,7 @@ export class ConfidenceGate {
 
     // ── 8. Cache Result (Non-Blocking) ──
     afterResponse.run(() =>
-      this.cache.set(query, tenantId, appetite, response, tier)
+      this.cache.set(query, tenantId, cacheAppetite, response, tier)
     );
 
     return response;
@@ -474,6 +495,7 @@ export class ConfidenceGate {
     result: SearchResult,
     filters: SearchFilters,
     tenantId: string,
+    options: FindSkillOptions,
     startTime: number,
     reranked: boolean = false
   ): Promise<FindSkillResponse> {
@@ -510,7 +532,12 @@ export class ConfidenceGate {
       composition = await this.compositionDetector.detect(
         query,
         deepResult.result.results,
-        { tenantId }
+        {
+          tenantId,
+          // Caller overrides only; undefined keeps the detector's default.
+          minTrustScore: options.minTrust,
+          allowVulnerable: options.allowVulnerable,
+        }
       );
       if (!composition.detected) {
         composition = undefined;

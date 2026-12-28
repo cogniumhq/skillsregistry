@@ -15,7 +15,7 @@
 import type { LlmAdapter } from '../adapters/llm.js';
 import type { SearchProvider } from '../providers/search-provider.js';
 import type { CircuitBreaker } from '../resilience/circuit-breaker.js';
-import type { CompositionResult, ScoredSkill } from '../types.js';
+import type { CompositionResult, ScoredSkill, SearchFilters } from '../types.js';
 
 const COMPOSITION_PROMPT = `You are analyzing a user query to detect if it requires multiple tools/skills in sequence.
 
@@ -67,7 +67,7 @@ export class CompositionDetector {
   async detect(
     query: string,
     _results: ScoredSkill[],
-    filters: { tenantId: string }
+    filters: Pick<SearchFilters, 'tenantId' | 'minTrustScore' | 'allowVulnerable'>
   ): Promise<CompositionResult> {
     const notDetected: CompositionResult = {
       detected: false,
@@ -114,7 +114,12 @@ export class CompositionDetector {
         const result = await this.provider.search(
           part,
           embedding,
-          { tenantId: filters.tenantId, contentSafetyRequired: true },
+          {
+            tenantId: filters.tenantId,
+            contentSafetyRequired: true,
+            minTrustScore: filters.minTrustScore,
+            allowVulnerable: filters.allowVulnerable,
+          },
           { limit: 1 }
         );
 

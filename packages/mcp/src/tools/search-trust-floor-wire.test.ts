@@ -6,14 +6,9 @@
 // Mirrors `search-skills.test.ts` doubles. The local-node gateway
 // (`apps/local/src/mcp/search-gateway.ts`) already passes FindSkillOptions
 // through by reference, and the domain gate honours minTrust /
-// allowVulnerable overrides — but the tool handler builds FindSkillOptions
-// WITHOUT those keys and forwards `visibility` unchecked (a bare cast).
-// Appetite got the same validation treatment in #96 because an unknown
-// value forwarded verbatim fell through the exhaustive switch and lost
-// the trust floor; visibility is the remaining enum with that shape, and
-// minTrust is the remaining numeric trust floor the handler drops.
-// `it.fails` cases assert the contract and fail today (defect #293; flip to
-// plain `it` when fixed — see revoked-read-guard precedent).
+// allowVulnerable overrides. The tool handler used to build FindSkillOptions
+// WITHOUT those keys and forward `visibility` unchecked (#293). Appetite got
+// the same validation treatment in #96.
 
 import { describe, expect, it, vi } from 'vitest';
 import { searchSkillsTool } from './search-skills.js';
@@ -50,7 +45,7 @@ function makeCtx(search: SearchGatewayPort): ToolContext {
 }
 
 describe('TA-search-trust-floor-wire — MCP search_skills', () => {
-  it.fails('TA-4 forwards minTrust + allowVulnerable to findSkill (overriding appetite)', async () => {
+  it('TA-4 forwards minTrust + allowVulnerable to findSkill (overriding appetite)', async () => {
     const { search, calls } = stubSearch();
     await searchSkillsTool.handler(
       { query: 'lint', appetite: 'balanced', minTrust: 0.9, allowVulnerable: false },
@@ -59,7 +54,7 @@ describe('TA-search-trust-floor-wire — MCP search_skills', () => {
     expect(calls[0]!.options).toMatchObject({ minTrust: 0.9, allowVulnerable: false });
   });
 
-  it.fails('TA-5 rejects visibility outside the 4-band enum with INVALID_PARAMS', async () => {
+  it('TA-5 rejects visibility outside the 4-band enum with INVALID_PARAMS', async () => {
     const { search } = stubSearch();
     await expect(
       searchSkillsTool.handler({ query: 'lint', visibility: 'secret' }, makeCtx(search)),

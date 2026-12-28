@@ -11,14 +11,9 @@
 // `allowVulnerable` (overrides appetite-derived default) as gateway fields
 //; the domain `ConfidenceGate`/`FindSkillOptions` already honour them
 // (see `confidence-gate.test.ts` "minTrust + allowVulnerable overrides").
-// These cases pin the edges that currently DROP those fields silently:
-// REST `GET /v1/search` never parses them and `SearchOptions` has no such
-// fields, so a caller asking for `minTrust=0.9` is answered with the
-// appetite default floor (balanced = 0.5) — a false-negative on the trust
-// gate. Cases marked `it.fails` are the ratchet: they assert the correct
-// contract and fail today; defect issue #293.
-// When product wires the fields through, the `it.fails` cases turn green
-// and must be flipped to plain `it` (same pattern as revoked-read-guard).
+// These cases pin the edges that used to DROP those fields silently (#293):
+// a caller asking for `minTrust=0.9` was answered with the appetite default
+// floor (balanced = 0.5) — a false-negative on the trust gate.
 
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
@@ -86,13 +81,12 @@ function makeDomain(): FindSkillResponse {
   } as unknown as FindSkillResponse;
 }
 
-// ── TA-1 / TA-2: REST edge drops minTrust / allowVulnerable ─────────────────
+// ── TA-1 / TA-2: REST edge forwards minTrust / allowVulnerable ──────────────
 // Expected (contract): ?minTrust=0.9 reaches SearchService.search opts, and
 // out-of-range values are 400 bad_request (parity with limit/appetite).
-// Observed today: query param ignored entirely, opts carries neither field.
 
 describe('TA-search-trust-floor-wire — REST GET /v1/search trust floor', () => {
-  it.fails('TA-1 forwards ?minTrust=0.9 in SearchOptions to SearchService', async () => {
+  it('TA-1 forwards ?minTrust=0.9 in SearchOptions to SearchService', async () => {
     const search = vi.fn().mockResolvedValue(makeWireResponse());
     const services = { searchService: { search } } as unknown as AppServices;
     const app = createApp(buildConfig(), fakePool(), services);
@@ -101,7 +95,7 @@ describe('TA-search-trust-floor-wire — REST GET /v1/search trust floor', () =>
     expect(search.mock.calls[0]![1]).toMatchObject({ minTrust: 0.9 });
   });
 
-  it.fails('TA-2 forwards ?allowVulnerable=false and rejects ?minTrust=2 with 400', async () => {
+  it('TA-2 forwards ?allowVulnerable=false and rejects ?minTrust=2 with 400', async () => {
     const search = vi.fn().mockResolvedValue(makeWireResponse());
     const services = { searchService: { search } } as unknown as AppServices;
     const app = createApp(buildConfig(), fakePool(), services);
@@ -117,22 +111,20 @@ describe('TA-search-trust-floor-wire — REST GET /v1/search trust floor', () =>
   });
 });
 
-// ── TA-3: SearchService seam drops the fields before the gate ──────────────
-// Even if a future route parses them, SearchOptions has no minTrust /
-// allowVulnerable and search() builds gateOptions without them, so the
-// gate's override logic (confidence-gate.ts: minTrust ?? appetite) never
-// fires from the local node. Assert the gate receives them verbatim.
+// ── TA-3: SearchService seam forwards the fields to the gate ───────────────
+// The gate's override logic (confidence-gate.ts: minTrust ?? appetite) only
+// fires when search() copies both fields into gateOptions. Assert the gate
+// receives them verbatim.
 
 describe('TA-search-trust-floor-wire — SearchService → gate forwarding', () => {
-  it.fails('TA-3 forwards minTrust + allowVulnerable verbatim to ConfidenceGate.findSkill', async () => {
+  it('TA-3 forwards minTrust + allowVulnerable verbatim to ConfidenceGate.findSkill', async () => {
     const findSkill = vi.fn(async () => makeDomain());
     const gate = { findSkill } as unknown as ConfidenceGate;
     const after = {} as unknown as NodeAfterResponse;
     const svc = new SearchService({ gate, afterResponse: after });
-    // Cast: fields are absent from SearchOptions today (the defect).
     await svc.search('q', {
       tenantId: 'local', appetite: 'balanced', minTrust: 0.9, allowVulnerable: false,
-    } as Parameters<SearchService['search']>[1]);
+    });
     expect(findSkill.mock.calls[0]![2]).toMatchObject({ minTrust: 0.9, allowVulnerable: false });
   });
 });
