@@ -101,6 +101,7 @@ import SkillsTable from '~/components/SkillsTable.astro';
     externalLinkMarkup,
     fetchJson,
     formatDate,
+    resetSkillDetail,
     safeHttpUrl,
     type AdminSkillsListPayload,
     type SkillDetailPayload,
@@ -217,10 +218,12 @@ import SkillsTable from '~/components/SkillsTable.astro';
   async function openDetail(id: string): Promise<void> {
     clearMessage();
     currentId = id;
+    resetSkillDetail(id);
     panel?.classList.remove('hidden');
     if (sectionsEl) sectionsEl.innerHTML = `<p class="text-xs" style="color: var(--color-text-muted);">Loading…</p>`;
 
     const res = await fetchJson<SkillDetailPayload>(`/v1/skills/${encodeURIComponent(id)}`);
+    if (currentId !== id) return;
     if (!res.ok) {
       if (sectionsEl) sectionsEl.innerHTML = '';
       showMessage(`Failed to load skill (HTTP ${res.status}).`, 'error');

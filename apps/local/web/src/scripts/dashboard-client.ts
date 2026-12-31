@@ -88,6 +88,32 @@ export interface SkillDetailPayload {
 /** Statuses an operator may set from the UI — mirrors AdminSkillStatusSchema. */
 export const EDITABLE_STATUSES = ['draft', 'published', 'deprecated', 'archived'] as const;
 
+/**
+ * Clear stale skill detail fields when the operator opens another skill (#301).
+ * Save/delete always target `currentId`; the drawer must not show the previous skill.
+ */
+export function resetSkillDetail(skillId: string): void {
+  const nameEl = document.getElementById('detail-name');
+  const subEl = document.getElementById('detail-sub');
+  const sectionsEl = document.getElementById('detail-sections');
+  const rawEl = document.getElementById('detail-raw');
+  const statusSel = document.getElementById('detail-status') as HTMLSelectElement | null;
+  const saveBtn = document.getElementById('detail-save-btn') as HTMLButtonElement | null;
+
+  if (nameEl) nameEl.textContent = '—';
+  if (subEl) subEl.textContent = skillId;
+  if (sectionsEl) sectionsEl.innerHTML = '';
+  if (rawEl) {
+    rawEl.textContent = '';
+    rawEl.classList.add('hidden');
+  }
+  if (statusSel) {
+    statusSel.innerHTML = '';
+    statusSel.disabled = true;
+  }
+  if (saveBtn) saveBtn.disabled = true;
+}
+
 export type PublishStatus = 'unpublished' | 'pending' | 'published' | 'failed' | 'unknown';
 
 /**
