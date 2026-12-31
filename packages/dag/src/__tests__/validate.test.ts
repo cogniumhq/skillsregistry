@@ -112,6 +112,39 @@ describe("validateDAG", () => {
 		expect(result.valid).toBe(true);
 	});
 
+	it("detects hyphenated step reference missing from dependsOn", () => {
+		const result = validateDAG({
+			steps: [
+				step("build-app", [], { ok: true }),
+				step("consumer", [], { flag: "{{build-app.output.ok}}" }),
+			],
+		});
+		expect(result.valid).toBe(false);
+		expect(result.errors).toContain(
+			'Step "consumer" input "flag" maps from "build-app" but doesn\'t declare it in dependsOn',
+		);
+	});
+
+	it("detects input mapping to unknown hyphenated step", () => {
+		const result = validateDAG({
+			steps: [step("a", [], { data: "{{no-such.output}}" })],
+		});
+		expect(result.valid).toBe(false);
+		expect(result.errors).toContain(
+			'Step "a" input "data" maps to unknown step "no-such"',
+		);
+	});
+
+	it("accepts hyphenated step with declared dependency", () => {
+		const result = validateDAG({
+			steps: [
+				step("build-app"),
+				step("downstream", ["build-app"], { ok: "{{build-app.output.ok}}" }),
+			],
+		});
+		expect(result.valid).toBe(true);
+	});
+
 	it("accepts literal input mappings (no template)", () => {
 		const result = validateDAG({
 			steps: [step("a", [], { key: "literal-value" })],

@@ -1,6 +1,6 @@
 import type { ValidationResult, WorkflowDAG, WorkflowStep } from "./types.js";
 
-const TEMPLATE_EXPR = /^\{\{(\w+)\./;
+const TEMPLATE_STEP_REF = /^\{\{([\w-]+)\./;
 
 /**
  * Validate DAG structural integrity: unique IDs, dependency references,
@@ -36,7 +36,7 @@ export function validateDAG(dag: { steps: WorkflowStep[] }): ValidationResult {
 		// validate (see the CHANGELOG 1.1.0 compatibility note).
 		for (const [param, expr] of Object.entries(step.inputMap)) {
 			if (typeof expr !== "string") continue;
-			const refMatch = expr.match(TEMPLATE_EXPR);
+			const refMatch = expr.match(TEMPLATE_STEP_REF);
 			if (refMatch) {
 				const sourceStepId = refMatch[1];
 				if (!stepIds.has(sourceStepId)) {

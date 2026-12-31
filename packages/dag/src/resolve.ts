@@ -1,7 +1,7 @@
 import type { WorkflowStep } from "./types.js";
 
 const TEMPLATE_RE = /^\{\{(.+)\}\}$/;
-const TEMPLATE_GLOBAL_RE = /\{\{(\w+(?:\.\w+)*)\}\}/g;
+const TEMPLATE_GLOBAL_RE = /\{\{([\w-]+(?:\.[\w-]+)*)\}\}/g;
 
 /**
  * Allowed operators for condition evaluation.
