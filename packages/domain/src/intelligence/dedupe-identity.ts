@@ -65,8 +65,36 @@ function stripGitLabWebPath(hostPath: string): string {
   return dash === -1 ? hostPath : hostPath.slice(0, dash);
 }
 
+/** GitHub and GitLab name repos by path; `#readme` and `?tab=` are not identity. */
+function stripQueryAndFragmentForKnownHosts(hostPath: string): string {
+  const slash = hostPath.indexOf('/');
+  const host = (slash === -1 ? hostPath : hostPath.slice(0, slash)).toLowerCase();
+  if (host !== 'github.com' && host !== 'gitlab.com') return hostPath;
+  const cut = hostPath.search(/[?#]/);
+  return cut === -1 ? hostPath : hostPath.slice(0, cut);
+}
+
 function stripWebUiPath(hostPath: string): string {
-  return stripGitLabWebPath(stripGitHubWebPath(hostPath));
+  const bare = stripQueryAndFragmentForKnownHosts(hostPath);
+  return stripGitLabWebPath(stripGitHubWebPath(bare));
+}
+
+function stripGitHubGitLabQueryFragment(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (!lower.includes('github.com') && !lower.includes('gitlab.com')) return raw;
+  const cut = raw.search(/[?#]/);
+  return cut === -1 ? raw : raw.slice(0, cut);
+}
+
+/** `.git` suffix on the repo path only; leave `?p=foo.git` query values intact. */
+function stripTrailingDotGitFromPath(s: string): string {
+  const hash = s.indexOf('#');
+  const q = s.indexOf('?');
+  const cut = hash === -1 ? q : q === -1 ? hash : Math.min(hash, q);
+  if (cut === -1) {
+    return s.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  }
+  return s.slice(0, cut).replace(/\.git$/i, '') + s.slice(cut);
 }
 
 function canonicalHostPath(host: string, path: string): string | null {
@@ -81,8 +109,8 @@ export function normalizeRepositoryUrl(raw: string | null | undefined): string |
   if (raw == null) return null;
   let s = raw.trim();
   if (!s) return null;
-  // Strip trailing slashes before `.git` so `repo.git/` canonicalizes like `repo.git`.
-  s = s.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  s = stripGitHubGitLabQueryFragment(s);
+  s = stripTrailingDotGitFromPath(s);
   // `ssh://git@host/path` and `git+ssh://git@host/path` — slash separator, not `:`
   s = s.replace(/^(?:git\+ssh|ssh):\/\//i, '');
 

@@ -80,6 +80,29 @@ describe('normalizeRepositoryUrl', () => {
     );
     expect(normalizeRepositoryUrl('https://gitlab.com/group/sub/repo')).toBe(expected);
   });
+
+  it('strips ? and # on GitHub and GitLab, not other hosts', () => {
+    const gh = 'github.com/acme/tool';
+    expect(normalizeRepositoryUrl('https://github.com/acme/tool')).toBe(gh);
+    expect(normalizeRepositoryUrl('https://github.com/acme/tool#readme')).toBe(gh);
+    expect(normalizeRepositoryUrl('https://github.com/acme/tool?tab=readme-ov-file')).toBe(gh);
+    expect(normalizeRepositoryUrl('git+https://github.com/acme/tool.git#main')).toBe(gh);
+    expect(normalizeRepositoryUrl('https://github.com/acme/tool/?tab=readme-ov-file#install')).toBe(
+      gh,
+    );
+    expect(normalizeRepositoryUrl('git@github.com:acme/tool.git#v1')).toBe(gh);
+    expect(normalizeRepositoryUrl('https://github.com/acme/tool/issues?q=is%3Aopen')).toBe(gh);
+
+    const gl = 'gitlab.com/group/sub/repo';
+    expect(normalizeRepositoryUrl('https://gitlab.com/group/sub/repo?ref_type=heads')).toBe(gl);
+
+    expect(normalizeRepositoryUrl('https://git.example.org/gitweb/?p=alpha.git')).toBe(
+      'git.example.org/gitweb/?p=alpha.git',
+    );
+    expect(normalizeRepositoryUrl('https://git.example.org/gitweb/?p=beta.git')).toBe(
+      'git.example.org/gitweb/?p=beta.git',
+    );
+  });
 });
 
 describe('searchDedupeKey', () => {
