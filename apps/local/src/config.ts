@@ -309,8 +309,16 @@ function optional(env: EnvSource, key: string, fallback: string): string {
   return raw === undefined || raw.trim() === '' ? fallback : raw.trim();
 }
 
+/** Whole value must be a base-10 integer (optional leading `-`); no suffixes or partial parses. */
+const STRICT_INT_RE = /^-?\d+$/;
+
 function parseInt10(name: string, raw: string, issues: Issues, min = 1): number {
-  const n = Number.parseInt(raw, 10);
+  const trimmed = raw.trim();
+  if (!STRICT_INT_RE.test(trimmed)) {
+    issues.add(name, `must be an integer ≥ ${min} (got "${raw}")`);
+    return min;
+  }
+  const n = Number.parseInt(trimmed, 10);
   if (!Number.isFinite(n) || n < min) {
     issues.add(name, `must be an integer ≥ ${min} (got "${raw}")`);
     return min;
@@ -404,6 +412,9 @@ function parseEmbedder(env: EnvSource, issues: Issues): EmbedderConfig {
   return { kind: 'ollama', url: 'http://localhost:11434', model: 'nomic-embed-text' };
 }
 
+/** Decimal or scientific notation; the whole trimmed value must parse (no trailing junk). */
+const STRICT_FLOAT_RE = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+
 function parseFloatMin(
   name: string,
   raw: string,
@@ -411,7 +422,15 @@ function parseFloatMin(
   min = 0,
   max = 1,
 ): number {
-  const n = Number.parseFloat(raw);
+  const trimmed = raw.trim();
+  if (!STRICT_FLOAT_RE.test(trimmed)) {
+    issues.add(
+      name,
+      `must be a number between ${min} and ${max} (got "${raw}")`,
+    );
+    return min;
+  }
+  const n = Number.parseFloat(trimmed);
   if (!Number.isFinite(n) || n < min || n > max) {
     issues.add(
       name,
