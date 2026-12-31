@@ -85,6 +85,41 @@ describe('loadConfig', () => {
         loadConfig({ ...REQUIRED_MIN, POSTGRES_STATEMENT_TIMEOUT_MS: '50' }),
       ).toThrow(/POSTGRES_STATEMENT_TIMEOUT_MS/);
     });
+
+    it('rejects integer env values with trailing junk (#303)', () => {
+      expect(() =>
+        loadConfig({ ...REQUIRED_MIN, SEARCH_CACHE_TTL_TIER1: '1h' }),
+      ).toThrow(/SEARCH_CACHE_TTL_TIER1: must be an integer/);
+      expect(() =>
+        loadConfig({ ...REQUIRED_MIN, BUDGET_TTL_SECONDS: '93,600' }),
+      ).toThrow(/BUDGET_TTL_SECONDS: must be an integer/);
+      expect(() => loadConfig({ ...REQUIRED_MIN, PORT: '0x10' })).toThrow(
+        /PORT: must be an integer/,
+      );
+    });
+
+    it('rejects threshold env values that are only partially numeric (#303)', () => {
+      expect(() =>
+        loadConfig({ ...REQUIRED_MIN, SEARCH_TIER1_THRESHOLD: '0,8' }),
+      ).toThrow(/SEARCH_TIER1_THRESHOLD: must be a number between/);
+    });
+
+    it('accepts strict integer and threshold literals (#303)', () => {
+      const cfg = loadConfig({
+        ...REQUIRED_MIN,
+        BUDGET_TTL_SECONDS: '93600',
+        SEARCH_TIER1_THRESHOLD: '0.7',
+        SEARCH_TIER2_THRESHOLD: '.5',
+      });
+      expect(cfg.budget.ttlSeconds).toBe(93600);
+      expect(cfg.search.tier1Threshold).toBe(0.7);
+      expect(cfg.search.tier2Threshold).toBe(0.5);
+      const cfg2 = loadConfig({
+        ...REQUIRED_MIN,
+        SEARCH_TIER1_THRESHOLD: '1e-1',
+      });
+      expect(cfg2.search.tier1Threshold).toBeCloseTo(0.1);
+    });
   });
 
   describe('embedder', () => {
