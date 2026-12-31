@@ -12,6 +12,7 @@ import {
   pillMarkup,
   publishStatusToPill,
   renderBudgetGauge,
+  resetSkillDetail,
   safeHttpUrl,
   toPublishStatus,
   toPillStatus,
@@ -282,6 +283,34 @@ describe('fetchJson', () => {
     const result = await fetchJson<Record<string, never>>('/v1/admin/budget');
     expect(result.ok).toBe(false);
     expect(result.body).toEqual({});
+  });
+});
+
+describe('resetSkillDetail', () => {
+  it('clears stale detail fields when opening another skill', () => {
+    document.body.innerHTML = `
+      <h3 id="detail-name">Skill A</h3>
+      <p id="detail-sub">slug-a · v1 · id-a</p>
+      <div id="detail-sections"><p>sections</p></div>
+      <pre id="detail-raw" class="">{"id":"id-a"}</pre>
+      <select id="detail-status"><option value="published">published</option></select>
+      <button id="detail-save-btn"></button>
+    `;
+    const saveBtn = document.getElementById('detail-save-btn') as HTMLButtonElement;
+    const statusSel = document.getElementById('detail-status') as HTMLSelectElement;
+    statusSel.disabled = false;
+    saveBtn.disabled = false;
+
+    resetSkillDetail('id-b');
+
+    expect(document.getElementById('detail-name')?.textContent).toBe('—');
+    expect(document.getElementById('detail-sub')?.textContent).toBe('id-b');
+    expect(document.getElementById('detail-sections')?.innerHTML).toBe('');
+    expect(document.getElementById('detail-raw')?.textContent).toBe('');
+    expect(document.getElementById('detail-raw')?.classList.contains('hidden')).toBe(true);
+    expect(statusSel.innerHTML).toBe('');
+    expect(statusSel.disabled).toBe(true);
+    expect(saveBtn.disabled).toBe(true);
   });
 });
 
