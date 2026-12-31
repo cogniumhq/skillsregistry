@@ -189,4 +189,24 @@ describe("evaluateCondition", () => {
 	it("resolves path without 'output' keyword", () => {
 		expect(evaluateCondition("{{research.flightCount}} > 0", outputs)).toBe(true);
 	});
+
+	it("evaluates conditions for hyphenated step ids", () => {
+		const hyphenOutputs = {
+			"build-app": { ok: false },
+			build_app: { ok: true },
+		};
+		expect(
+			evaluateCondition("{{build-app.output.ok}} === true", hyphenOutputs),
+		).toBe(false);
+		expect(
+			evaluateCondition("{{build_app.output.ok}} === true", hyphenOutputs),
+		).toBe(true);
+	});
+
+	it("evaluates hyphenated field names in conditions", () => {
+		const hyphenOutputs = { a: { "exit-code": 1 } };
+		expect(
+			evaluateCondition("{{a.output.exit-code}} === 0", hyphenOutputs),
+		).toBe(false);
+	});
 });
