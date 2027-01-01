@@ -1,5 +1,14 @@
 # @skillsregistry/contracts
 
+## 3.0.3
+
+### Patch Changes
+
+- 2b98918: Dependency updates only (@types/node, @hono/node-server, astro and related minor/patch bumps). No API or behavior change.
+- ada61fc: Dependency updates only (@hono/zod-openapi; @hono/node-server and astro in the local app). No API or behavior change. `@hono/zod-openapi` 1.7 asks for `hono` 4.13.18 or later as its peer (was 4.10).
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- c6992c7: Bump hono from 4.13.23 to 4.13.26 (security patch). No API or behavior change.
+
 ## 3.0.2
 
 ### Patch Changes
