@@ -1,5 +1,33 @@
 # @skillsregistry/domain
 
+## 2.2.0
+
+### Minor Changes
+
+- ad26325: New policy-bucket taxonomy with a `dual-use` value for offensive-security / pentest frameworks (#105). `POLICY_BUCKETS`, `PolicyBucket` and `isPolicyBucket(value)` are exported from `@skillsregistry/domain/scoring`. Taxonomy only: no skill is assigned a bucket here (assignments belong in registry data), and trust math and status derivation are unchanged.
+- 5f2ca53: Search trust floor reaches the gate (#293).
+
+  - `search_skills` accepts `minTrust` (0..1) and `allowVulnerable`, declares both in its input schema and forwards them; they used to be dropped, so the appetite default applied. Out-of-range or wrongly typed values are rejected with JSON-RPC invalid-params (-32602).
+  - `search_skills` rejects an unknown `visibility` with invalid-params instead of passing it to the provider, and advertises the allowed values as an `enum`.
+  - `ConfidenceGate` includes explicit `minTrust` / `allowVulnerable` values in the `appetite` argument it gives `SearchCachePort`, so a request with its own floor is never answered from an entry cached under another one. Requests without them keep the same key. The port interface is unchanged.
+  - `CompositionDetector.detect()` applies the same two overrides to its part searches when they are set.
+  - New export `SKILL_VISIBILITIES`, the runtime list of `SkillVisibility`.
+
+- d1847ce: Add `isTextNormSha256(value)`, a type guard that is true only for the 64-char lowercase hex shape `textNormSha256()` produces. Use it before comparing a stored or received fingerprint.
+
+### Patch Changes
+
+- 9ad447a: `normalizeRepositoryUrl` drops `?` and `#` suffixes on `github.com` and `gitlab.com` links so npm `#readme` homepages and GitHub tab URLs dedupe with the clone URL (#299). Other hosts keep query strings when they name the repository.
+- 2b98918: Dependency updates only (@types/node, @hono/node-server, astro and related minor/patch bumps). No API or behavior change.
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- c6e40c4: `ConfidenceGate` no longer answers from the entry of a request with another limit or other filters (#296). `limit` (when it is not the default 10), `tags`, `category`, `categories`, `domains`, `runtimeEnv`, `visibility` and `portable` now go into the `appetite` argument it gives `SearchCachePort`, next to the trust-floor overrides. Many or long options go in as a SHA-256, so the argument stays under 120 characters. A request with only defaults keeps its key, so entries an earlier version wrote for a filtered request can still answer it until they expire: change the key prefix or clear the cache on upgrade (the local node does). The port interface is unchanged.
+- Updated dependencies [2b98918]
+- Updated dependencies [ada61fc]
+- Updated dependencies [9451949]
+- Updated dependencies [c6992c7]
+  - @skillsregistry/contracts@3.0.3
+  - @skillsregistry/schema@1.2.4
+
 ## 2.1.0
 
 ### Minor Changes

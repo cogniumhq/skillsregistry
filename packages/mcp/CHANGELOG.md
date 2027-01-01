@@ -1,5 +1,30 @@
 # @skillsregistry/mcp
 
+## 1.3.0
+
+### Minor Changes
+
+- 5f2ca53: Search trust floor reaches the gate (#293).
+
+  - `search_skills` accepts `minTrust` (0..1) and `allowVulnerable`, declares both in its input schema and forwards them; they used to be dropped, so the appetite default applied. Out-of-range or wrongly typed values are rejected with JSON-RPC invalid-params (-32602).
+  - `search_skills` rejects an unknown `visibility` with invalid-params instead of passing it to the provider, and advertises the allowed values as an `enum`.
+  - `ConfidenceGate` includes explicit `minTrust` / `allowVulnerable` values in the `appetite` argument it gives `SearchCachePort`, so a request with its own floor is never answered from an entry cached under another one. Requests without them keep the same key. The port interface is unchanged.
+  - `CompositionDetector.detect()` applies the same two overrides to its part searches when they are set.
+  - New export `SKILL_VISIBILITIES`, the runtime list of `SkillVisibility`.
+
+### Patch Changes
+
+- 2b98918: Dependency updates only (@types/node, @hono/node-server, astro and related minor/patch bumps). No API or behavior change.
+- 9451949: Dependency updates only (hono, @hono/zod-openapi, @types/node and related minor/patch bumps). No API or behavior change.
+- Updated dependencies [9ad447a]
+- Updated dependencies [2b98918]
+- Updated dependencies [9451949]
+- Updated dependencies [ad26325]
+- Updated dependencies [c6e40c4]
+- Updated dependencies [5f2ca53]
+- Updated dependencies [d1847ce]
+  - @skillsregistry/domain@2.2.0
+
 ## 1.2.5
 
 ### Patch Changes
